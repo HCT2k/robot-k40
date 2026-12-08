@@ -100,6 +100,9 @@ h3{font-size:18px;font-weight:600;margin:26px 0 6px}
   <label class="chk"><input type="checkbox" id="sCamOv"> Hiện hình camera khi Bi đang chụp làm quen người mới</label>
   <label class="chk"><input type="checkbox" id="sCamAI"> Cho Gemini nhìn qua camera khi được nhờ (hỏi "đây là cái gì" thì Bi chụp 1 ảnh gửi lên)</label>
   <label class="chk"><input type="checkbox" id="sFollow"> Quay người theo người đang nói chuyện (khi có thân xe)</label>
+  <div class="row" style="flex-wrap:wrap;gap:8px"><button id="calSpin" type="button">Thử quay đúng 1 vòng</button>
+    <label for="calK">Hệ số quay (K)</label><input id="calK" type="number" inputmode="numeric" style="width:6em" placeholder="vd 215"><button id="calSet" type="button">Gửi K</button></div>
+  <p class="note">Đặt Bi giữa sàn trống, bấm "Thử quay đúng 1 vòng". Quay thiếu hay thừa thì báo Claude để tính K mới, gõ vào ô rồi bấm Gửi K (Bi tự nhớ).</p>
   <video id="pv" playsinline muted autoplay></video>
   <div class="tel" id="vStat">Camera: đang tắt</div>
   <h3>Báo thức và nhắc việc</h3>
@@ -122,7 +125,7 @@ h3{font-size:18px;font-weight:600;margin:26px 0 6px}
   <label class="chk"><input type="checkbox" id="sAutoChg"> Tự ngắt sạc để giữ pin điện thoại bền (cần thân xe)</label>
   <div class="inl"><label for="sChgLo">Sạc lại khi pin còn</label><input id="sChgLo" type="number" min="20" max="70" style="width:5em">%<label for="sChgHi">ngắt khi đầy</label><input id="sChgHi" type="number" min="50" max="100" style="width:5em">%</div>
   <p class="note">Ngủ sâu: không có ai khoảng 3 phút sau khi Bi ngủ thì màn hình đen hẳn. Khi có thân xe, camera tắt luôn và cảm biến chuyển động sẽ đánh thức Bi (ban đêm 23h–5h thì không). Khi chưa có thân xe, camera vẫn dò người rất chậm để đánh thức. Chạm vào màn hình luôn đánh thức được.</p>
-  <p class="note"><b>Phiên bản app: 5.7</b></p>
+  <p class="note"><b>Phiên bản app: 5.8</b></p>
   <p class="note">Khóa API chỉ lưu trong trình duyệt của máy này. Đừng chia sẻ link trang có sẵn khóa cho người ngoài.</p>
  </div>
 </div>
@@ -579,6 +582,8 @@ const TOOLS = [{functionDeclarations: [
    parameters: {type: 'OBJECT', properties: {action: {type: 'STRING', enum: ['tien', 'lui', 'quay_trai', 'quay_phai', 'dung']}, seconds: {type: 'NUMBER', description: 'Thời gian, tối đa 3 giây'}}, required: ['action']}},
   {name: 'nhay', description: 'Nhảy múa kèm nhạc (khoảng 20 giây) khi người dùng bảo Bi nhảy, múa, quẩy. kieu: vui (mặc định), cham (nhẹ nhàng, lắc lư), quay (sôi động). dung: ngừng nhảy.',
    parameters: {type: 'OBJECT', properties: {kieu: {type: 'STRING', enum: ['vui', 'cham', 'quay', 'dung']}}, required: ['kieu']}},
+  {name: 'tim_nguoi', description: 'Quay thân xe về phía người dùng. kieu: quay_lai (khi người dùng bảo quay lại đây, nhìn tôi, quay về phía tôi: quay về hướng vừa thấy họ, không thấy thì tự tìm), tim (khi bảo tìm tôi, nhìn quanh xem ai: quay từng nấc chậm và dùng camera tìm mặt). Kết quả báo sau.',
+   parameters: {type: 'OBJECT', properties: {kieu: {type: 'STRING', enum: ['quay_lai', 'tim']}}, required: ['kieu']}},
   {name: 'nhin_camera', description: 'Chụp 1 ảnh từ camera trước mặt để nhìn. Chỉ gọi khi người dùng nhờ nhìn hoặc hỏi về thứ đang ở trước mặt.', parameters: {type: 'OBJECT', properties: {}}},
   {name: 'remember_person', description: 'Chụp và ghi nhớ khuôn mặt người đang đứng trước camera. Chỉ gọi khi người dùng nói rõ muốn Bi nhớ mặt hoặc nhận diện ai đó, ví dụ "nhớ mặt bé Na nhé", "làm quen với chị Uyên đi". Người chỉ tự giới thiệu tên thì KHÔNG gọi.',
    parameters: {type: 'OBJECT', properties: {name: {type: 'STRING', description: 'Tên để gọi người đó'}}, required: ['name']}},
@@ -676,6 +681,7 @@ function renderErr() {
   el.textContent = L.length ? 'Lỗi Gemini gần đây:\n' + L.map(e => `${e.t} · mã ${e.code} · ${e.reason || '(không có mô tả)'}`).join('\n') : 'Chưa có lỗi Gemini nào.';
 }
 function stopLive(msg) {
+  if (live.ready) setTimeout(() => robot.head(0), 300);
   flushIn(); endSessionMemory();
   if (live.ws) { try { live.ws.close(1000); } catch (e) {} live.ws = null; }
   live.ready = false; live.connecting = false; cleanupMic(); player.stop();
@@ -707,7 +713,7 @@ function sendEvent(text, force) {
   return true;
 }
 function onServer(m) {
-  if (m.setupComplete) { live.ready = true; live.connecting = false; live.lastAct = now(); setExpr('happy', 1200); caption('Mình đang nghe nè!', 2500); if (!live.pending && vision.names.size) live.pending = 'Bạn đang nhìn thấy ' + [...vision.names].join(', ') + ' trước mặt'; if (live.pending) { const p = live.pending; live.pending = null; setTimeout(() => sendEvent(p, true), 300); } return; }
+  if (m.setupComplete) { live.ready = true; robot.head(22); live.connecting = false; live.lastAct = now(); setExpr('happy', 1200); caption('Mình đang nghe nè!', 2500); if (!live.pending && vision.names.size) live.pending = 'Bạn đang nhìn thấy ' + [...vision.names].join(', ') + ' trước mặt'; if (live.pending) { const p = live.pending; live.pending = null; setTimeout(() => sendEvent(p, true), 300); } return; }
   if (m.goAway) { caption('Phiên trò chuyện sắp hết, chạm 2 lần để nói tiếp', 4000); }
   if (m.toolCall) { handleTools(m.toolCall.functionCalls || []); }
   const sc = m.serverContent; if (!sc) return;
@@ -747,6 +753,7 @@ async function handleTools(calls) {
     else if (c.name === 'set_reminder') { out = addReminder(a); }
     else if (c.name === 'list_reminders') { out = {result: 'ok', now: fmtWhen(Date.now()), reminders: reminders.map(r => ({id: r.id, khi: fmtWhen(r.at), lap_lai: r.repeat === 'hang_ngay' ? 'hằng ngày' : 'không', nhac_ai: r.who || 'cả nhà', noi_dung: r.msg}))}; }
     else if (c.name === 'cancel_reminder') { out = cancelReminder(a); }
+    else if (c.name === 'tim_nguoi') { out = finder.start(a.kieu || 'quay_lai'); }
     else if (c.name === 'nhay') { out = dance.start(a.kieu || 'vui'); }
     else if (c.name === 'stop_alarm') { stopRing(); out = {result: 'ok'}; }
     else if (c.name === 'recall_memory') { out = recallMemory(a); }
@@ -948,6 +955,46 @@ const savePeople = () => { try { localStorage.setItem('k40people', JSON.stringif
 const FA = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/';
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/';
 const MP_MODEL = 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite';
+/* ---------------- Tìm người: quay về hướng đã thấy, hoặc quay từng nấc (Q,30) + camera ---------------- */
+const finder = {
+  on: false, mode: '', timer: 0, camByMe: false,
+  async start(kieu) {
+    if (!robot.ok) return {result: 'error', note: 'Thân xe chưa kết nối Bluetooth'};
+    this.stop(false);
+    this.on = true; this.mode = kieu; this.camByMe = !vision.on;
+    if (!vision.on) await vision.start();
+    if (!vision.on) { this.on = false; return {result: 'error', note: 'Không mở được camera'}; }
+    robot.head(18);
+    if (vision.present && vision.main && Math.abs(vision.main.gx) < .35) { this.done(true); return {result: 'ok', note: 'Người dùng đang ở ngay trước mặt'}; }
+    if (kieu === 'quay_lai' && robot.faceHeading !== null && now() - robot.faceAt < 10 * 60000) {
+      this.mode = 've'; robot.send('A,' + Math.round(robot.faceHeading));
+      this.timer = setTimeout(() => this.scan(), 6000);
+      return {result: 'ok', note: 'Đang quay về hướng vừa thấy người dùng, kết quả báo sau'};
+    }
+    this.scan();
+    return {result: 'ok', note: 'Đang quay chậm từng nấc để tìm, kết quả báo sau'};
+  },
+  scan() { if (!this.on) return; clearTimeout(this.timer); this.mode = 'quet'; robot.send('Q,30'); this.timer = setTimeout(() => this.done(false), 40000); },
+  onLine(p) {
+    if (!this.on) return;
+    if (p[0] === 'T' && this.mode === 've') { clearTimeout(this.timer); this.timer = setTimeout(() => { if (this.on) (vision.present ? this.done(true) : this.scan()); }, 1200); }
+    if (p[0] === 'Q' && p[1] === 'het') this.done(false);
+  },
+  seen() {
+    if (!this.on) return;
+    if (this.mode === 'quet') robot.send('Q,0');
+    const m = vision.main; if (m && Math.abs(m.gx) > .3) robot.turn(clamp(m.gx * 22, -25, 25));
+    this.done(true);
+  },
+  done(found) {
+    if (!this.on) return;
+    clearTimeout(this.timer); this.on = false;
+    if (found) { setExpr('happy', 1800); if (live.ready) sendEvent('Đã quay về phía người dùng và thấy mặt họ trước camera.', true); }
+    else { setExpr('sad', 1500); if (live.ready) sendEvent('Đã quay một vòng nhưng camera không thấy ai. Hãy nói với người dùng là không thấy, nhờ họ đứng trước mặt Bi.', true); }
+    if (this.camByMe && !camWanted()) setTimeout(() => { if (!this.on && !live.ready) vision.stop(); }, 20000);
+  },
+  stop(send) { if (this.on && send && robot.ok) robot.send('Q,0'); clearTimeout(this.timer); this.on = false; }
+};
 const vision = {
   on: false, stream: null, video: null, loadP: null, recP: null, busy: false, faces: [], main: null, count: 0,
   present: false, recNeed: 0, lastCount: 0, lastSeen: 0, absentSince: -1e9, names: new Set(), lastNames: '', lastRec: 0, lastGreet: {}, lastFrame: 0, lastTurn: 0, lastHead: 0,
@@ -1020,7 +1067,7 @@ const vision = {
     const wantRec = this.recReady() && this.recNeed > 0 && t - this.lastRec > 900;
     const needHi = this.present || this.enrolling;
     if (needHi) this.lastHiNeed = t; this.setRes(t - (this.lastHiNeed || 0) < 10000);
-    if (!this.present && !wantRec && !this.enrolling && !this.moved() && t - this.lastDet < 5000) { vStat(`Camera: đang bật (${this.engine}) · không có ai`); return; }
+    if (!this.present && !wantRec && !this.enrolling && !finder.on && !this.moved() && t - this.lastDet < 5000) { vStat(`Camera: đang bật (${this.engine}) · không có ai`); return; }
     this.lastDet = t;
     let boxes;
     boxes = await this.findBoxes(v, this.present || state.sleep || wantRec ? 224 : 160);
@@ -1110,10 +1157,13 @@ const vision = {
     setTimeout(() => { caption(line, 3000); say(line); }, 400);
   },
   follow(t) {
-    if (!robot.ok || !S.follow || !this.main) return;
+    if (!robot.ok || !this.main) return;
     const m = this.main;
-    if (Math.abs(m.gx) > .45 && t - this.lastTurn > 700) { this.lastTurn = t; const d = m.gx < 0 ? -1 : 1; robot.drive(-d * 130, d * 130, 160); }
-    if (t - this.lastHead > 300) { const a = clamp(Math.round(-m.gy * 22), -12, 25); if (Math.abs(a - robot.headAngle) >= 4) { this.lastHead = t; robot.head(a); } }
+    if (robot.heading !== null) { robot.faceHeading = robot.heading; robot.faceAt = t; }
+    if (finder.on) finder.seen();
+    if (!S.follow) return;
+    if (Math.abs(m.gx) > .35 && t - this.lastTurn > 1200) { this.lastTurn = t; robot.turn(clamp(m.gx * 22, -25, 25)); }
+    if (Math.abs(m.gy) > .18 && t - this.lastHead > 500) { const a = clamp(Math.round(robot.headAngle - m.gy * 10), -12, 30); if (Math.abs(a - robot.headAngle) >= 2) { this.lastHead = t; clearTimeout(robot.headBack); robot.head(a); } }
   },
   jpeg() {
     const v = this.video; if (!v || !v.videoWidth) return null;
@@ -1183,7 +1233,8 @@ function renderPeople() {
 /* ---------------- Thân xe qua Bluetooth (ESP32, Nordic UART) ---------------- */
 const UART = '6e400001-b5a3-f393-e0a9-e50e24dcca9e', RX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e', TX = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
 const robot = {
-  ok: false, rx: null, q: Promise.resolve(), tel: {}, lastPir: 0, lastSend: 0, headAngle: 0, headBack: 0,
+  ok: false, rx: null, q: Promise.resolve(), tel: {}, lastPir: 0, lastSend: 0, headAngle: 0, headBack: 0, heading: null, faceHeading: null, faceAt: 0,
+  baseHead() { return live.ready ? 22 : 0; },
   async connect() {
     if (!navigator.bluetooth) { toast('Trình duyệt này không hỗ trợ Bluetooth web. Dùng Chrome trên Android.'); return; }
     try {
@@ -1199,10 +1250,13 @@ const robot = {
   },
   send(s) { if (!this.ok) return; this.lastSend = now(); const d = new TextEncoder().encode(s + '\n'); this.q = this.q.then(() => this.rx.writeValueWithoutResponse(d)).catch(() => {}); },
   drive(l, r, ms) { this.send(`D,${Math.round(l)},${Math.round(r)},${Math.round(ms)}`); },
-  head(deg, ms) { this.headAngle = deg; this.send(`H,${Math.round(deg)}`); clearTimeout(this.headBack); if (ms) this.headBack = setTimeout(() => this.head(0), ms); },
-  nod() { [12, -4, 10, 0].forEach((a, i) => setTimeout(() => this.head(a), i * 220)); },
+  head(deg, ms) { this.headAngle = deg; this.send(`H,${Math.round(deg)}`); clearTimeout(this.headBack); if (ms) this.headBack = setTimeout(() => this.head(this.baseHead()), ms); },
+  nod() { const b = this.baseHead(); [b + 12, b - 4, b + 10, b].forEach((a, i) => setTimeout(() => this.head(Math.min(30, a)), i * 220)); },
+  turn(deg) { this.send('T,' + Math.round(deg)); },
   onLine(l) {
     const p = l.split(',');
+    if (p[0] === 'G') this.heading = +p[1];
+    if (p[0] === 'Q' || (p[0] === 'T' && p[1] === 'done')) finder.onLine(p);
     if (p[0] === 'N' && p[1] === 'stop') { dance.stop(false); setExpr('surprised', 1500); }
     if (p[0] === 'N' && p[1] === 'done') dance.stop(false);
     if (p[0] === 'M' && p[1] === '1') { robot.lastPir = now(); pirWake(); }
@@ -1243,6 +1297,8 @@ $('#bSave').addEventListener('click', () => { readSettings(); $('#set').classLis
 $('#bBle').addEventListener('click', () => robot.connect());
 $('#bMemTidy').addEventListener('click', () => { readSettings(); toast('Đang dọn sổ…'); tidyMemory(true); });
 $('#bMemClear').addEventListener('click', () => { if (!memClearArm) { memClearArm = true; $('#bMemClear').textContent = 'Bấm lần nữa để xóa hết'; setTimeout(() => { memClearArm = false; $('#bMemClear').textContent = 'Xóa hết sổ ký ức'; }, 4000); return; } memory.notes = []; memory.profiles = {}; memory.lastTidy = ''; saveMem(); renderMem(); memClearArm = false; $('#bMemClear').textContent = 'Xóa hết sổ ký ức'; toast('Đã xóa sổ ký ức'); });
+$('#calSpin').addEventListener('click', () => { if (!robot.ok) { toast('Chưa kết nối thân xe'); return; } robot.send('Z'); setTimeout(() => robot.send('T,360'), 300); toast('Bi đang quay 1 vòng'); });
+$('#calSet').addEventListener('click', () => { const k = parseInt($('#calK').value, 10); if (!robot.ok) { toast('Chưa kết nối thân xe'); return; } if (!(k > 10 && k < 5000)) { toast('K không hợp lệ'); return; } robot.send('K,' + k); toast('Đã gửi K,' + k); });
 $('#sCam').addEventListener('change', e => { if (e.target.checked) vision.start(); else vision.stop(); });
 $('#bEnroll').addEventListener('click', async () => {
   const n = $('#pName').value.trim(); if (!n) { toast('Nhập tên trước đã'); return; }
