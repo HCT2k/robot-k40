@@ -83,13 +83,13 @@ h3{font-size:18px;font-weight:600;margin:26px 0 6px}
   <label class="chk"><input type="checkbox" id="sTouchAI"> Robot nói khi bị chạm (lúc đang trò chuyện)</label>
   <div class="row"><label for="sFam">Robot nên biết gì về gia đình (tên mọi người, sở thích, ngày đặc biệt…)</label><textarea id="sFam" placeholder="Ví dụ: Bố tên Hùng, thích bóng đá. Mẹ tên Lan. Bé Na 6 tuổi, thích khủng long."></textarea></div>
   <h3>Lúc rảnh</h3>
-  <label class="chk"><input type="checkbox" id="sIdle"> Mi tự chơi khi rảnh (ngáp, đuổi ruồi, hát, thổi bong bóng…), buồn ngủ theo giờ trong ngày</label>
-  <label class="chk"><input type="checkbox" id="sInvite"> Thỉnh thoảng Mi rủ người đang ở gần chơi (mỗi người tối đa 1 lần/giờ, 8h–21h, chỉ ở chế độ Luôn hoạt động; tốn lượt Gemini)</label>
-  <div class="row"><label for="sCity">Nơi ở (để Mi báo thời tiết khi chào buổi sáng, bỏ trống nếu không cần)</label><input id="sCity" placeholder="Ví dụ: Hà Nội" autocomplete="off"></div>
-  <h3>Gọi "Mi ơi"</h3>
-  <p class="note">Dạy Mi nhận tiếng gọi. Mọi thứ chạy trên máy này, âm thanh không gửi đi đâu. Mỗi người trong nhà bấm "Ghi Mi ơi" rồi nói "Mi ơi" ngay sau khi bấm, làm khoảng 10 lần, đứng gần và xa khác nhau. Ghi tiếng ồn nền 2–3 lần (bật tivi, quạt như bình thường, không ai nói). Ghi câu nói khác khoảng 10 lần (nói linh tinh: "đi đâu", "ăn cơm", "bố ơi"…). Xong bấm Huấn luyện.</p>
-  <label class="chk"><input type="checkbox" id="sWake"> Luôn nghe tiếng gọi "Mi ơi" (ban ngày, chế độ Luôn hoạt động; Android sẽ hiện chấm xanh mic)</label>
-  <div class="btns"><button id="wYes">Ghi "Mi ơi"</button><button id="wOther">Ghi câu nói khác</button><button id="wNoise">Ghi tiếng ồn nền (10 giây)</button></div>
+  <label class="chk"><input type="checkbox" id="sIdle"> Bi tự chơi khi rảnh (ngáp, đuổi ruồi, hát, thổi bong bóng…), buồn ngủ theo giờ trong ngày</label>
+  <label class="chk"><input type="checkbox" id="sInvite"> Thỉnh thoảng Bi rủ người đang ở gần chơi (mỗi người tối đa 1 lần/giờ, 8h–21h, chỉ ở chế độ Luôn hoạt động; tốn lượt Gemini)</label>
+  <div class="row"><label for="sCity">Nơi ở (để Bi báo thời tiết khi chào buổi sáng, bỏ trống nếu không cần)</label><input id="sCity" placeholder="Ví dụ: Hà Nội" autocomplete="off"></div>
+  <h3>Gọi "Bi ơi"</h3>
+  <p class="note">Dạy Bi nhận tiếng gọi. Mọi thứ chạy trên máy này, âm thanh không gửi đi đâu. Mỗi người trong nhà bấm "Ghi Bi ơi" rồi nói "Bi ơi" ngay sau khi bấm, làm khoảng 10 lần, đứng gần và xa khác nhau. Ghi tiếng ồn nền 2–3 lần (bật tivi, quạt như bình thường, không ai nói). Ghi câu nói khác khoảng 10 lần (nói linh tinh: "đi đâu", "ăn cơm", "bố ơi"…). Xong bấm Huấn luyện.</p>
+  <label class="chk"><input type="checkbox" id="sWake"> Luôn nghe tiếng gọi "Bi ơi" (ban ngày, chế độ Luôn hoạt động; Android sẽ hiện chấm xanh mic)</label>
+  <div class="btns"><button id="wYes">Ghi "Bi ơi"</button><button id="wOther">Ghi câu nói khác</button><button id="wNoise">Ghi tiếng ồn nền (10 giây)</button></div>
   <div class="btns"><button id="wTrain">Huấn luyện</button><button id="wClear">Xóa dữ liệu giọng</button></div>
   <div class="row"><label for="sWakeTh">Độ chắc chắn khi nhận tiếng gọi (thấp = dễ nghe thấy nhưng hay nhầm, cao = ít nhầm nhưng phải gọi rõ)</label><input id="sWakeTh" type="range" min="70" max="98" step="1"></div>
   <div class="tel" id="wStat">Chưa có dữ liệu giọng</div>
@@ -97,17 +97,17 @@ h3{font-size:18px;font-weight:600;margin:26px 0 6px}
   <div class="row"><label for="sAct">Chế độ hoạt động</label>
    <select id="sAct"><option value="always">Luôn hoạt động: camera bật, thấy người thì tự chào</option><option value="touch">Chạm mới hoạt động: ngủ và tắt camera, chạm vào mới thức dậy</option></select></div>
   <label class="chk"><input type="checkbox" id="sCam"> Dùng camera trước (mắt nhìn theo người, nhận người quen)</label>
-  <label class="chk"><input type="checkbox" id="sCamOv"> Hiện hình camera khi Mi đang chụp làm quen người mới</label>
-  <label class="chk"><input type="checkbox" id="sCamAI"> Cho Gemini nhìn qua camera khi được nhờ (hỏi "đây là cái gì" thì Mi chụp 1 ảnh gửi lên)</label>
+  <label class="chk"><input type="checkbox" id="sCamOv"> Hiện hình camera khi Bi đang chụp làm quen người mới</label>
+  <label class="chk"><input type="checkbox" id="sCamAI"> Cho Gemini nhìn qua camera khi được nhờ (hỏi "đây là cái gì" thì Bi chụp 1 ảnh gửi lên)</label>
   <label class="chk"><input type="checkbox" id="sFollow"> Quay người theo người đang nói chuyện (khi có thân xe)</label>
   <video id="pv" playsinline muted autoplay></video>
   <div class="tel" id="vStat">Camera: đang tắt</div>
   <h3>Báo thức và nhắc việc</h3>
-  <p class="note">Nói với Mi, ví dụ: "6 giờ sáng mai gọi anh dậy", "10 phút nữa nhắc chị tắt bếp", "8 giờ tối hằng ngày nhắc bà đi ngủ". Báo thức chỉ kêu khi app đang mở trên màn hình.</p>
+  <p class="note">Nói với Bi, ví dụ: "6 giờ sáng mai gọi anh dậy", "10 phút nữa nhắc chị tắt bếp", "8 giờ tối hằng ngày nhắc bà đi ngủ". Báo thức chỉ kêu khi app đang mở trên màn hình.</p>
   <div id="rList"></div>
-  <h3>Sổ ký ức của Mi</h3>
-  <p class="note">Sau mỗi lần trò chuyện, Mi tự ghi vài điều đáng nhớ để lần sau hỏi lại. Chỉ lưu trong máy này; khi trò chuyện, sổ được gửi kèm cho Gemini.</p>
-  <label class="chk"><input type="checkbox" id="sMem"> Cho Mi tự ghi nhớ sau mỗi lần trò chuyện</label>
+  <h3>Sổ ký ức của Bi</h3>
+  <p class="note">Sau mỗi lần trò chuyện, Bi tự ghi vài điều đáng nhớ để lần sau hỏi lại. Chỉ lưu trong máy này; khi trò chuyện, sổ được gửi kèm cho Gemini.</p>
+  <label class="chk"><input type="checkbox" id="sMem"> Cho Bi tự ghi nhớ sau mỗi lần trò chuyện</label>
   <div class="row"><label for="sMemModel">Mô hình dùng để tóm tắt</label><input id="sMemModel" spellcheck="false"></div>
   <div id="mList"></div>
   <div class="btns"><button id="bMemTidy">Dọn sổ ngay</button><button id="bMemClear">Xóa hết sổ ký ức</button></div>
@@ -121,8 +121,8 @@ h3{font-size:18px;font-weight:600;margin:26px 0 6px}
   <div class="tel" id="tel">Thân xe: chưa kết nối</div>
   <label class="chk"><input type="checkbox" id="sAutoChg"> Tự ngắt sạc để giữ pin điện thoại bền (cần thân xe)</label>
   <div class="inl"><label for="sChgLo">Sạc lại khi pin còn</label><input id="sChgLo" type="number" min="20" max="70" style="width:5em">%<label for="sChgHi">ngắt khi đầy</label><input id="sChgHi" type="number" min="50" max="100" style="width:5em">%</div>
-  <p class="note">Ngủ sâu: không có ai khoảng 3 phút sau khi Mi ngủ thì màn hình đen hẳn. Khi có thân xe, camera tắt luôn và cảm biến chuyển động sẽ đánh thức Mi (ban đêm 23h–5h thì không). Khi chưa có thân xe, camera vẫn dò người rất chậm để đánh thức. Chạm vào màn hình luôn đánh thức được.</p>
-  <p class="note"><b>Phiên bản app: 5.6</b></p>
+  <p class="note">Ngủ sâu: không có ai khoảng 3 phút sau khi Bi ngủ thì màn hình đen hẳn. Khi có thân xe, camera tắt luôn và cảm biến chuyển động sẽ đánh thức Bi (ban đêm 23h–5h thì không). Khi chưa có thân xe, camera vẫn dò người rất chậm để đánh thức. Chạm vào màn hình luôn đánh thức được.</p>
+  <p class="note"><b>Phiên bản app: 5.7</b></p>
   <p class="note">Khóa API chỉ lưu trong trình duyệt của máy này. Đừng chia sẻ link trang có sẵn khóa cho người ngoài.</p>
  </div>
 </div>
@@ -135,10 +135,10 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const rand = (a, b) => a + Math.random() * (b - a);
 
 /* ---------------- Cài đặt ---------------- */
-const DEF = {name: 'Mi', key: '', model: 'gemini-3.8-live', voice: 'Puck', mode: 'free', barge: false, cap: true, touchAI: true, fam: '', cam: true, act: 'always', camAI: true, follow: true, mouth: true, mem: true, memModel: 'gemini-flash-latest', camOv: true, wake: false, wakeTh: 90, idle: true, invite: true, city: '', autoChg: true, chgLo: 40, chgHi: 80};
+const DEF = {name: 'Bi', key: '', model: 'gemini-3.8-live', voice: 'Puck', mode: 'free', barge: false, cap: true, touchAI: true, fam: '', cam: true, act: 'always', camAI: true, follow: true, mouth: true, mem: true, memModel: 'gemini-flash-latest', camOv: true, wake: false, wakeTh: 90, idle: true, invite: true, city: '', autoChg: true, chgLo: 40, chgHi: 80};
 let S = {...DEF};
 try { S = {...DEF, ...JSON.parse(localStorage.getItem('k40robot') || '{}')}; } catch (e) {}
-if (S.name === 'Bi') S.name = 'Mi';   // doi ten robot: Bi -> Mi
+if (S.name === 'Mi') S.name = 'Bi';   // doi ten robot: Mi -> Bi (08/12)
 const saveS = () => { try { localStorage.setItem('k40robot', JSON.stringify(S)); } catch (e) {} };
 
 /* ---------------- Tiện ích hiển thị ---------------- */
@@ -168,6 +168,55 @@ const SFX = {
   purr() { for (let i = 0; i < 4; i++) chirp(900, 1300, .07, 'sine', .1, i * .09); },
   hmph() { chirp(380, 300, .18, 'sawtooth', .06); },
   sleep() { chirp(600, 250, .5, 'sine', .1); }
+};
+/* ---------------- Bi nhảy (nhạc trên điện thoại, động tác trên ESP32: lệnh N,1/2/3) ---------------- */
+const DANCES = {
+  vui:  {n: 1, bpm: 120, beats: 40, mel: [523,0,659,0,784,659,523,0, 587,0,698,0,880,698,587,0, 659,784,880,784,659,523,587,659, 523,0,659,784,1047,0,784,0], bass: [131,131,165,165,196,196,165,165], style: 'fun',
+          faces: [[0,'happy'],[16,'love'],[24,'happy'],[32,'happy']]},
+  cham: {n: 2, bpm: 70, beats: 20, mel: [392,440,494,523, 494,440,392,0, 330,392,440,392, 349,330,294,0], bass: [98,0,110,0,123,0,98,0], style: 'slow',
+          faces: [[0,'sleepy'],[8,'love'],[16,'happy']]},
+  quay: {n: 3, bpm: 140, beats: 46, mel: [659,0,659,0,784,0,659,587, 523,0,523,0,659,0,523,494, 440,0,440,523,587,0,659,0, 784,784,880,784,659,587,523,0], bass: [82,82,98,98,110,110,98,98], style: 'pump',
+          faces: [[0,'thinking'],[8,'happy'],[24,'love'],[42,'surprised']]}
+};
+const dance = {
+  on: false, bus: null, timers: [],
+  start(kieu) {
+    if (kieu === 'dung') { this.stop(true); return {result: 'ok', note: 'Đã ngừng nhảy'}; }
+    const D = DANCES[kieu] || DANCES.vui;
+    this.stop(true);
+    this.on = true;
+    if (robot.ok) robot.send('N,' + D.n);
+    this.music(D);
+    const sp = 60 / D.bpm * 1000;
+    for (const [b, f] of D.faces) this.timers.push(setTimeout(() => { if (this.on) setExpr(f, sp * 8); }, b * sp));
+    this.timers.push(setTimeout(() => this.stop(false), D.beats * sp + 1500));
+    return {result: 'ok', note: robot.ok ? 'Đang nhảy cùng thân xe, khoảng ' + Math.round(D.beats * sp / 1000) + ' giây' : 'Thân xe chưa kết nối nên chỉ phát nhạc và nhún trên màn hình'};
+  },
+  stop(sendRobot) {
+    if (sendRobot && this.on && robot.ok) robot.send('N,0');
+    this.on = false; this.timers.forEach(clearTimeout); this.timers = [];
+    if (this.bus) { try { const g = this.bus, c = ac(); g.gain.setTargetAtTime(0, c.currentTime, .05); setTimeout(() => { try { g.disconnect(); } catch (e) {} }, 400); } catch (e) {} this.bus = null; }
+  },
+  music(D) {
+    try {
+      const c = ac(), bus = c.createGain(); bus.gain.value = 1; bus.connect(c.destination); this.bus = bus;
+      const t0 = c.currentTime + .08, sp = 60 / D.bpm;
+      const note = (f, t, dur, type, vol) => { const o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(g).connect(bus); o.start(t); o.stop(t + dur + .05); };
+      const kick = t => { const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + .12);
+        g.gain.setValueAtTime(.35, t); g.gain.exponentialRampToValueAtTime(.001, t + .18); o.connect(g).connect(bus); o.start(t); o.stop(t + .2); };
+      const hat = t => { const b = c.createBuffer(1, 2205, 44100), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+        const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(); f.type = 'highpass'; f.frequency.value = 6000; g.gain.value = .12; s.buffer = b; s.connect(f).connect(g).connect(bus); s.start(t); };
+      for (let b = 0; b < D.beats; b++) {
+        const t = t0 + b * sp;
+        if (D.style !== 'slow' || b % 2 === 0) kick(t);
+        if (D.style !== 'slow') hat(t + sp / 2);
+        if (D.style === 'pump') { hat(t + sp / 4); hat(t + 3 * sp / 4); }
+        const m = D.mel[b % D.mel.length]; if (m) note(m, t, sp * .9, D.style === 'slow' ? 'sine' : 'triangle', D.style === 'slow' ? .09 : .07);
+        const bs = D.bass[b % D.bass.length]; if (bs) note(bs, t, sp * .8, 'sawtooth', .035);
+      }
+    } catch (e) {}
+  }
 };
 let viVoice = null;
 function pickVoice() { try { viVoice = speechSynthesis.getVoices().find(v => /vi/i.test(v.lang)) || null; } catch (e) {} }
@@ -443,7 +492,7 @@ function onTap(x, y) {
 function onDoubleTap() {
   state.lastTouch = now(); live.greetOnly = false;
   if (state.sleep) { wakeIfSleeping(); }
-  if (live.ready || live.connecting) { stopLive(); setExpr('happy', 1200); caption('Tạm biệt, cần gì cứ gọi Mi nhé!', 2500); say('Tạm biệt!'); return; }
+  if (live.ready || live.connecting) { stopLive(); setExpr('happy', 1200); caption('Tạm biệt, cần gì cứ gọi Bi nhé!', 2500); say('Tạm biệt!'); return; }
   setExpr('surprised', 700); SFX.wake();
   startLive();
 }
@@ -528,14 +577,16 @@ const TOOLS = [{functionDeclarations: [
    parameters: {type: 'OBJECT', properties: {direction: {type: 'STRING', enum: ['len', 'xuong', 'trai', 'phai', 'giua']}}, required: ['direction']}},
   {name: 'move', description: 'Lái thân xe robot một đoạn ngắn. Chỉ dùng khi người dùng bảo robot di chuyển.',
    parameters: {type: 'OBJECT', properties: {action: {type: 'STRING', enum: ['tien', 'lui', 'quay_trai', 'quay_phai', 'dung']}, seconds: {type: 'NUMBER', description: 'Thời gian, tối đa 3 giây'}}, required: ['action']}},
+  {name: 'nhay', description: 'Nhảy múa kèm nhạc (khoảng 20 giây) khi người dùng bảo Bi nhảy, múa, quẩy. kieu: vui (mặc định), cham (nhẹ nhàng, lắc lư), quay (sôi động). dung: ngừng nhảy.',
+   parameters: {type: 'OBJECT', properties: {kieu: {type: 'STRING', enum: ['vui', 'cham', 'quay', 'dung']}}, required: ['kieu']}},
   {name: 'nhin_camera', description: 'Chụp 1 ảnh từ camera trước mặt để nhìn. Chỉ gọi khi người dùng nhờ nhìn hoặc hỏi về thứ đang ở trước mặt.', parameters: {type: 'OBJECT', properties: {}}},
-  {name: 'remember_person', description: 'Chụp và ghi nhớ khuôn mặt người đang đứng trước camera. Chỉ gọi khi người dùng nói rõ muốn Mi nhớ mặt hoặc nhận diện ai đó, ví dụ "nhớ mặt bé Na nhé", "làm quen với chị Uyên đi". Người chỉ tự giới thiệu tên thì KHÔNG gọi.',
+  {name: 'remember_person', description: 'Chụp và ghi nhớ khuôn mặt người đang đứng trước camera. Chỉ gọi khi người dùng nói rõ muốn Bi nhớ mặt hoặc nhận diện ai đó, ví dụ "nhớ mặt bé Na nhé", "làm quen với chị Uyên đi". Người chỉ tự giới thiệu tên thì KHÔNG gọi.',
    parameters: {type: 'OBJECT', properties: {name: {type: 'STRING', description: 'Tên để gọi người đó'}}, required: ['name']}},
   {name: 'who_is_here', description: 'Hỏi xem camera đang thấy những ai (người quen thì có tên).', parameters: {type: 'OBJECT', properties: {}}},
   {name: 'set_reminder', description: 'Đặt báo thức, hẹn giờ hoặc nhắc việc. Dùng minutes_from_now cho kiểu "10 phút nữa"; dùng at_time (HH:MM, 24 giờ) và date (YYYY-MM-DD, bỏ trống nếu là lần tới gần nhất) cho giờ cụ thể.',
    parameters: {type: 'OBJECT', properties: {
      message: {type: 'STRING', description: 'Nội dung cần nhắc, ví dụ: dậy đi làm, tắt bếp, uống nước'},
-     who: {type: 'STRING', description: 'Nhắc ai (tên như cách Mi gọi), bỏ trống nếu cả nhà'},
+     who: {type: 'STRING', description: 'Nhắc ai (tên như cách Bi gọi), bỏ trống nếu cả nhà'},
      minutes_from_now: {type: 'NUMBER'}, at_time: {type: 'STRING'}, date: {type: 'STRING'},
      repeat: {type: 'STRING', enum: ['khong', 'hang_ngay']},
      kind: {type: 'STRING', enum: ['bao_thuc', 'nhac_viec', 'hen_gio']}}, required: ['message']}},
@@ -556,8 +607,8 @@ Thường xuyên gọi công cụ set_expression để mặt hợp với cảm x
 Khi thấy dòng bắt đầu bằng [Sự kiện: ...] thì đó là việc người dùng vừa chạm vào mặt bạn: phản ứng thật ngắn, dễ thương, đừng nhắc tới chữ "sự kiện".
 Nếu công cụ báo lỗi (ví dụ thân xe chưa kết nối) thì nói thật là chưa làm được.
 ${S.camAI && S.cam ? 'Bạn có camera trước mặt nhưng chỉ thấy khi gọi công cụ nhin_camera (mỗi lần chụp 1 ảnh). Chỉ gọi khi người dùng nhờ nhìn hoặc hỏi về thứ trước mặt, ví dụ "đây là cái gì", "nhìn xem mình mặc gì", "đọc giúp chữ này". Không tự gọi khi không được nhờ.' : ''}
-Bạn không tự nhận ra ai từ ảnh; tên người do hệ thống nhận diện khuôn mặt của bạn cho biết qua dòng [Sự kiện: ...] hoặc công cụ who_is_here. Chỉ khi người dùng nói rõ muốn bạn nhớ mặt hoặc nhận diện ai đó thì mới gọi remember_person với đúng tên. Người lạ chỉ tự giới thiệu tên thì gọi tên họ trong câu chuyện, không chụp mặt; có thể hỏi họ có muốn Mi nhớ mặt không.
-Khi [Sự kiện] báo người nhà vừa xuất hiện: chào bằng tên rồi hỏi han một câu ngắn, đổi cách hỏi cho đỡ nhàm, ví dụ: đi đâu về thế, chuẩn bị đi đâu thế, hôm nay có gì vui kể Mi nghe với, hay rủ chơi với Mi một chút. Gặp bà thì hỏi thăm, động viên bà. Khi báo người lạ: chào một câu rồi hỏi bạn là ai thế; nếu họ giới thiệu tên và muốn được nhớ thì gọi remember_person. Nếu đang gần dịp đặc biệt (Tết Nguyên đán, Trung thu, Giáng sinh, Tết dương lịch, hoặc sinh nhật ai trong gia đình) thì chúc cho phù hợp.
+Bạn không tự nhận ra ai từ ảnh; tên người do hệ thống nhận diện khuôn mặt của bạn cho biết qua dòng [Sự kiện: ...] hoặc công cụ who_is_here. Chỉ khi người dùng nói rõ muốn bạn nhớ mặt hoặc nhận diện ai đó thì mới gọi remember_person với đúng tên. Người lạ chỉ tự giới thiệu tên thì gọi tên họ trong câu chuyện, không chụp mặt; có thể hỏi họ có muốn Bi nhớ mặt không.
+Khi [Sự kiện] báo người nhà vừa xuất hiện: chào bằng tên rồi hỏi han một câu ngắn, đổi cách hỏi cho đỡ nhàm, ví dụ: đi đâu về thế, chuẩn bị đi đâu thế, hôm nay có gì vui kể Bi nghe với, hay rủ chơi với Bi một chút. Gặp bà thì hỏi thăm, động viên bà. Khi báo người lạ: chào một câu rồi hỏi bạn là ai thế; nếu họ giới thiệu tên và muốn được nhớ thì gọi remember_person. Nếu đang gần dịp đặc biệt (Tết Nguyên đán, Trung thu, Giáng sinh, Tết dương lịch, hoặc sinh nhật ai trong gia đình) thì chúc cho phù hợp.
 Người nhà bạn đã quen mặt: ${Object.keys(people).join(', ') || 'chưa có ai'}.
 Khi được hỏi thông tin đang thay đổi (thời tiết, tin tức, tỉ số và lịch thi đấu bóng đá, bóng chuyền, giá cả, sự kiện gần đây) thì tìm trên Google rồi trả lời ngắn gọn, nói rõ là vừa tra.
 Khi được nhờ báo thức, hẹn giờ, nhắc việc thì gọi set_reminder, rồi nhắc lại giờ và nội dung cho người dùng nghe để chắc chắn. Muốn sửa hay hủy thì dùng list_reminders và cancel_reminder.
@@ -569,7 +620,7 @@ ${S.fam ? 'Những điều bạn biết về gia đình:\n' + S.fam : ''}`;
 async function startLive() {
   if (!S.key) { toast('Chưa có khóa API Gemini. Giữ 3 giây ở góc trên bên trái để mở cài đặt.', 5000); setExpr('sad', 1500); return; }
   if (live.connecting || live.ready) return;
-  if (cooling()) { const s2 = Math.ceil((live.coolUntil - now()) / 1000); toast(`Mi đang nghỉ, khoảng ${s2} giây nữa mới trò chuyện lại được`, 3500); setExpr('sleepy', 1500); return; }
+  if (cooling()) { const s2 = Math.ceil((live.coolUntil - now()) / 1000); toast(`Bi đang nghỉ, khoảng ${s2} giây nữa mới trò chuyện lại được`, 3500); setExpr('sleepy', 1500); return; }
   if (live.ws) { try { live.ws.close(1000); } catch (e) {} live.ws = null; }
   live.connecting = true; cancelIdle(); wakeUp(); live.log = [];
   if (wake.listening) await wake.stop();
@@ -617,7 +668,7 @@ function onLiveError(code, reason) {
   const quota = /quota|exhaust|rate|429|too many/i.test(reason) || code === 1011 && /quota/i.test(reason);
   try { const L = JSON.parse(localStorage.getItem('k40err') || '[]'); L.unshift({t: new Date().toLocaleString('vi-VN'), code, reason}); localStorage.setItem('k40err', JSON.stringify(L.slice(0, 5))); } catch (e) {}
   setExpr('sad', 2000);
-  if (quota) { live.coolUntil = now() + 180000; toast('Gemini báo hết lượt hoặc quá tải. Mi nghỉ 3 phút rồi trò chuyện lại được.', 6000); const l = 'Mi mệt quá, nghỉ chút nhé!'; caption(l, 3000); say(l); }
+  if (quota) { live.coolUntil = now() + 180000; toast('Gemini báo hết lượt hoặc quá tải. Bi nghỉ 3 phút rồi trò chuyện lại được.', 6000); const l = 'Bi mệt quá, nghỉ chút nhé!'; caption(l, 3000); say(l); }
   else toast('Mất kết nối với Gemini (mã ' + code + '). Chạm 2 lần để thử lại.', 5000);
 }
 function renderErr() {
@@ -664,7 +715,7 @@ function onServer(m) {
   if (sc.interrupted) player.stop();
   for (const p of (sc.modelTurn && sc.modelTurn.parts) || []) if (p.inlineData && p.inlineData.data) player.push(p.inlineData.data);
   if (sc.outputTranscription && sc.outputTranscription.text && live.inBuf) flushIn();
-  if (sc.outputTranscription && sc.outputTranscription.text) { logTurn('Mi', sc.outputTranscription.text); live.outText += sc.outputTranscription.text; caption(live.outText.slice(-140), 5000); }
+  if (sc.outputTranscription && sc.outputTranscription.text) { logTurn('Bi', sc.outputTranscription.text); live.outText += sc.outputTranscription.text; caption(live.outText.slice(-140), 5000); }
   if (sc.inputTranscription && sc.inputTranscription.text) { live.inBuf += sc.inputTranscription.text; live.greetOnly = false; live.outText = ''; if (isVi(live.inBuf)) caption('Bạn: ' + live.inBuf.slice(-140), 2500); }
   if ((sc.outputTranscription && sc.outputTranscription.text) || (sc.modelTurn && sc.modelTurn.parts) || sc.turnComplete || sc.interrupted) flushIn();
   if (sc.turnComplete) live.outText = '';
@@ -696,6 +747,7 @@ async function handleTools(calls) {
     else if (c.name === 'set_reminder') { out = addReminder(a); }
     else if (c.name === 'list_reminders') { out = {result: 'ok', now: fmtWhen(Date.now()), reminders: reminders.map(r => ({id: r.id, khi: fmtWhen(r.at), lap_lai: r.repeat === 'hang_ngay' ? 'hằng ngày' : 'không', nhac_ai: r.who || 'cả nhà', noi_dung: r.msg}))}; }
     else if (c.name === 'cancel_reminder') { out = cancelReminder(a); }
+    else if (c.name === 'nhay') { out = dance.start(a.kieu || 'vui'); }
     else if (c.name === 'stop_alarm') { stopRing(); out = {result: 'ok'}; }
     else if (c.name === 'recall_memory') { out = recallMemory(a); }
     else if (c.name === 'save_memory') { addNotes([{who: a.who || 'chung', note: a.note}]); out = {result: 'ok'}; }
@@ -803,14 +855,14 @@ function endSessionMemory() {
   if (!S.mem || !S.key) return;
   const userTurns = log.filter(l => l.role === 'nguoi' && l.text.trim().length > 3);
   if (userTurns.length < 2) return;
-  const convo = log.map(l => (l.role === 'Mi' ? 'Mi: ' : `Người nói${l.who ? ' (có thể là ' + l.who + ')' : ''}: `) + l.text.trim()).join('\n').slice(-8000);
+  const convo = log.map(l => ((l.role === 'Bi' || l.role === 'Mi') ? 'Bi: ' : `Người nói${l.who ? ' (có thể là ' + l.who + ')' : ''}: `) + l.text.trim()).join('\n').slice(-8000);
   const prompt = `Bạn giúp robot ${S.name} ghi sổ ký ức về gia đình. Đọc đoạn hội thoại dưới đây và chỉ ghi những điều đáng nhớ lâu dài hoặc nên hỏi thăm lại sau: kế hoạch, sự kiện sắp tới, chuyện vui buồn quan trọng, sở thích mới, lời dặn. Bỏ qua chuyện vặt, câu chào hỏi, câu hỏi kiến thức. Mỗi ghi chú một câu ngắn, ghi rõ thời điểm nếu có (hôm nay là ${today()}). Nếu không có gì đáng nhớ thì trả về danh sách rỗng.
 Người nhà: ${Object.keys(people).join(', ') || 'chưa rõ'}. Thông tin gia đình: ${S.fam.slice(0, 1500)}
 Trả về JSON đúng dạng {"notes":[{"who":"tên người hoặc chung","note":"..."}]}.
 
 Hội thoại:
 ${convo}`;
-  geminiJSON(prompt).then(data => { if (data.notes && data.notes.length) { addNotes(data.notes); caption('Mi đã ghi nhớ ' + data.notes.length + ' điều', 2500); } }).catch(() => {}).finally(() => setTimeout(() => tidyMemory(false), 5000));
+  geminiJSON(prompt).then(data => { if (data.notes && data.notes.length) { addNotes(data.notes); caption('Bi đã ghi nhớ ' + data.notes.length + ' điều', 2500); } }).catch(() => {}).finally(() => setTimeout(() => tidyMemory(false), 5000));
 }
 function renderMem() {
   const el = $('#mList'); if (!el) return; el.textContent = '';
@@ -1085,7 +1137,7 @@ const vision = {
       await new Promise(r => setTimeout(r, 250));
     }
     this.enrolling = false;
-    this.showOv(got.length >= 2 ? `Mi nhớ mặt ${name} rồi!` : 'Chưa chụp được, thử lại ở chỗ sáng hơn nhé', 2000);
+    this.showOv(got.length >= 2 ? `Bi nhớ mặt ${name} rồi!` : 'Chưa chụp được, thử lại ở chỗ sáng hơn nhé', 2000);
     if (got.length < 2) return {result: 'error', note: 'Không thấy rõ mặt ai trước camera'};
     people[name] = (people[name] || []).concat(got).slice(-12); savePeople(); renderPeople();
     this.names.add(name); const sl = slot(); if (sl) { greetLog[name] = sl.key; saveGreet(); } this.recNeed = 0;
@@ -1151,6 +1203,8 @@ const robot = {
   nod() { [12, -4, 10, 0].forEach((a, i) => setTimeout(() => this.head(a), i * 220)); },
   onLine(l) {
     const p = l.split(',');
+    if (p[0] === 'N' && p[1] === 'stop') { dance.stop(false); setExpr('surprised', 1500); }
+    if (p[0] === 'N' && p[1] === 'done') dance.stop(false);
     if (p[0] === 'M' && p[1] === '1') { robot.lastPir = now(); pirWake(); }
     if (p[0] === 'S') {
       this.tel = {sonar: +p[1], cliffL: +p[2], cliffR: +p[3], mv: +p[4]}; showTel();
@@ -1176,7 +1230,7 @@ function openSettings() {
 }
 function stopPTTIfAny() { if (touch.ptt) stopPTT(); }
 function readSettings() {
-  S.name = $('#sName').value.trim() || 'Mi'; S.key = $('#sKey').value.trim(); S.model = $('#sModel').value.trim() || DEF.model;
+  S.name = $('#sName').value.trim() || 'Bi'; S.key = $('#sKey').value.trim(); S.model = $('#sModel').value.trim() || DEF.model;
   S.voice = $('#sVoice').value; S.mode = $('#sMode').value; S.barge = $('#sBarge').checked; S.cap = $('#sCap').checked; S.touchAI = $('#sTouchAI').checked; S.fam = $('#sFam').value.trim();
   S.cam = $('#sCam').checked; S.act = $('#sAct').value; S.mouth = $('#sMouth').checked; S.mem = $('#sMem').checked; S.camOv = $('#sCamOv').checked; S.memModel = $('#sMemModel').value.trim() || DEF.memModel; S.camAI = $('#sCamAI').checked; S.follow = $('#sFollow').checked;
   S.wake = $('#sWake').checked; S.wakeTh = +$('#sWakeTh').value || 90; if (wake.listening) wake.stop();
@@ -1256,12 +1310,12 @@ const TRICKS = {
     setExpr('thinking', 900); chirp(500, 700, .5, 'sine', .07);
     later(700, () => { setExpr('yawn', 500); chirp(600, 900, .4, 'triangle', .08); });
     later(1300, () => { setExpr('wince', 500); burst('bang', 1); chirp(1400, 250, .25, 'square', .08); if (seen()) say('Hắt xì!'); });
-    later(2000, () => { setExpr('shy', 1500); mutter(pick(['Ai nhắc Mi đấy nhỉ?', 'Hì, xin lỗi nha'])); });
+    later(2000, () => { setExpr('shy', 1500); mutter(pick(['Ai nhắc Bi đấy nhỉ?', 'Hì, xin lỗi nha'])); });
     finish(3700);
   },
   mumble() {
     if (!seen()) return TRICKS.look();
-    setExpr('thinking', 1600); later(500, () => mutter(pick(['Chán quá đi…', 'Không ai chơi với Mi à?', 'Mi đang nghĩ xem hôm nay làm gì vui…', 'Hôm nay trời thế nào nhỉ?']))); finish(2600);
+    setExpr('thinking', 1600); later(500, () => mutter(pick(['Chán quá đi…', 'Không ai chơi với Bi à?', 'Bi đang nghĩ xem hôm nay làm gì vui…', 'Hôm nay trời thế nào nhỉ?']))); finish(2600);
   },
   ngong() { const side = Math.random() < .5 ? -1 : 1; setExpr('sad', 3000); lookAt(side * .95, 0, 3000); later(3100, () => { burst('q', 1); mutter('Sao mọi người chưa về nhỉ?'); }); finish(4000); }
 };
@@ -1286,8 +1340,8 @@ function idleTick(t) {
   if (idleAct.busy || t - state.lastTouch < 15000) return;
   const h = hourNow();
   if (seen()) {
-    if ((h >= 11.25 && h < 12) || (h >= 18.25 && h < 19)) { if (sayOnce(h < 15 ? 'trua' : 'toi', pick(['Đói quá, mọi người ăn cơm chưa?', 'Bụng Mi kêu ọc ọc rồi, sắp đến giờ cơm chưa ạ?']))) { idleAct.next = t + 60000; return; } }
-    if (h >= 22 && h < 22.75) { if (sayOnce('ngu', 'Mi buồn ngủ quá, chúc cả nhà ngủ ngon nhé!')) { setExpr('sleepy', 3000); return; } }
+    if ((h >= 11.25 && h < 12) || (h >= 18.25 && h < 19)) { if (sayOnce(h < 15 ? 'trua' : 'toi', pick(['Đói quá, mọi người ăn cơm chưa?', 'Bụng Bi kêu ọc ọc rồi, sắp đến giờ cơm chưa ạ?']))) { idleAct.next = t + 60000; return; } }
+    if (h >= 22 && h < 22.75) { if (sayOnce('ngu', 'Bi buồn ngủ quá, chúc cả nhà ngủ ngon nhé!')) { setExpr('sleepy', 3000); return; } }
   }
   if (t < idleAct.next) return;
   idleAct.next = t + rand(60000, 150000);
@@ -1332,7 +1386,7 @@ function chgText() {
 }
 setInterval(() => chgSync(), 30000);
 
-/* ---------------- Gọi "Mi ơi": nhận tiếng gọi ngay trên máy (TensorFlow.js speech-commands, học từ giọng người nhà) ---------------- */
+/* ---------------- Gọi "Bi ơi": nhận tiếng gọi ngay trên máy (TensorFlow.js speech-commands, học từ giọng người nhà) ---------------- */
 const idb = {
   db() { return this._db || (this._db = new Promise((res, rej) => { const r = indexedDB.open('k40', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); })); },
   async get(k) { const d = await this.db(); return new Promise(res => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); },
