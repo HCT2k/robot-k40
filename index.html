@@ -125,7 +125,7 @@ h3{font-size:18px;font-weight:600;margin:26px 0 6px}
   <label class="chk"><input type="checkbox" id="sAutoChg"> Tự ngắt sạc để giữ pin điện thoại bền (cần thân xe)</label>
   <div class="inl"><label for="sChgLo">Sạc lại khi pin còn</label><input id="sChgLo" type="number" min="20" max="70" style="width:5em">%<label for="sChgHi">ngắt khi đầy</label><input id="sChgHi" type="number" min="50" max="100" style="width:5em">%</div>
   <p class="note">Ngủ sâu: không có ai khoảng 3 phút sau khi Bi ngủ thì màn hình đen hẳn. Khi có thân xe, camera tắt luôn và cảm biến chuyển động sẽ đánh thức Bi (ban đêm 23h–5h thì không). Khi chưa có thân xe, camera vẫn dò người rất chậm để đánh thức. Chạm vào màn hình luôn đánh thức được.</p>
-  <p class="note"><b>Phiên bản app: 5.8</b></p>
+  <p class="note"><b>Phiên bản app: 5.9</b></p>
   <p class="note">Khóa API chỉ lưu trong trình duyệt của máy này. Đừng chia sẻ link trang có sẵn khóa cho người ngoài.</p>
  </div>
 </div>
@@ -1233,7 +1233,7 @@ function renderPeople() {
 /* ---------------- Thân xe qua Bluetooth (ESP32, Nordic UART) ---------------- */
 const UART = '6e400001-b5a3-f393-e0a9-e50e24dcca9e', RX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e', TX = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
 const robot = {
-  ok: false, rx: null, q: Promise.resolve(), tel: {}, lastPir: 0, lastSend: 0, headAngle: 0, headBack: 0, heading: null, faceHeading: null, faceAt: 0,
+  ok: false, rx: null, q: Promise.resolve(), tel: {}, lastPir: 0, lastSend: 0, headAngle: 0, headBack: 0, moveAt: 0, bLv: 0, bSac: false, lastE: '', heading: null, faceHeading: null, faceAt: 0,
   baseHead() { return live.ready ? 22 : 0; },
   async connect() {
     if (!navigator.bluetooth) { toast('Trình duyệt này không hỗ trợ Bluetooth web. Dùng Chrome trên Android.'); return; }
@@ -1249,16 +1249,21 @@ const robot = {
     } catch (e) { if (e.name !== 'NotFoundError') toast('Không kết nối được: ' + e.message); }
   },
   send(s) { if (!this.ok) return; this.lastSend = now(); const d = new TextEncoder().encode(s + '\n'); this.q = this.q.then(() => this.rx.writeValueWithoutResponse(d)).catch(() => {}); },
-  drive(l, r, ms) { this.send(`D,${Math.round(l)},${Math.round(r)},${Math.round(ms)}`); },
+  drive(l, r, ms) { if (l || r) this.moveAt = now(); this.send(`D,${Math.round(l)},${Math.round(r)},${Math.round(ms)}`); },
   head(deg, ms) { this.headAngle = deg; this.send(`H,${Math.round(deg)}`); clearTimeout(this.headBack); if (ms) this.headBack = setTimeout(() => this.head(this.baseHead()), ms); },
   nod() { const b = this.baseHead(); [b + 12, b - 4, b + 10, b].forEach((a, i) => setTimeout(() => this.head(Math.min(30, a)), i * 220)); },
-  turn(deg) { this.send('T,' + Math.round(deg)); },
+  turn(deg) { this.moveAt = now(); this.send('T,' + Math.round(deg)); },
   onLine(l) {
     const p = l.split(',');
     if (p[0] === 'G') this.heading = +p[1];
     if (p[0] === 'Q' || (p[0] === 'T' && p[1] === 'done')) finder.onLine(p);
     if (p[0] === 'N' && p[1] === 'stop') { dance.stop(false); setExpr('surprised', 1500); }
     if (p[0] === 'N' && p[1] === 'done') dance.stop(false);
+    if (p[0] === 'B') { const lv = +p[1], sac = p[2] === '1'; if (lv !== this.bLv && lv > 0) { toast(lv === 2 ? 'Bi cạn pin, Bi sẽ đứng yên. Cắm sạc cho Bi nhé!' : 'Bi đói pin, chỉ đi chậm và không nhảy. Nên sạc Bi.'); if (live.ready) say(lv === 2 ? 'Bi hết pin rồi, cắm sạc cho Bi với!' : 'Bi đói pin quá, sạc cho Bi nhé.'); } if (sac && !this.bSac) toast('Bi đang được sạc, đã ngắt sạc điện thoại'); this.bLv = lv; this.bSac = sac; showTel(); }
+    if (p[0] === 'E' && (p[1] === 'pinyeu' || p[1] === 'dangsac' || p[1] === 'pincan') && p[1] !== this.lastE) { toast({pinyeu: 'Pin Bi yếu nên không sạc điện thoại', dangsac: 'Bi đang được sạc nên tạm ngắt sạc điện thoại', pincan: 'Bi cạn pin, không chạy được'}[p[1]]); }
+    if (p[0] === 'E') this.lastE = p[1];
+    if ((p[0] === 'T' || p[0] === 'Q') && p[1] === 'stop' && p[2] === 'pincan') toast('Bi cạn pin, không quay được');
+    if (p[0] === 'N' && p[1] === 'stop' && p[2] === 'pinyeu') toast('Bi đói pin nên không nhảy');
     if (p[0] === 'M' && p[1] === '1') { robot.lastPir = now(); pirWake(); }
     if (p[0] === 'S') {
       this.tel = {sonar: +p[1], cliffL: +p[2], cliffR: +p[3], mv: +p[4]}; showTel();
@@ -1269,7 +1274,7 @@ const robot = {
 function robotTick(t) { if (robot.ok && t - robot.lastSend > 1000) robot.send('P'); }
 function showTel() {
   const el = $('#tel'), T2 = robot.tel;
-  el.textContent = !robot.ok ? 'Thân xe: chưa kết nối' : `Thân xe: đã kết nối · vật cản ${T2.sonar ?? '–'} cm · pin ${T2.mv ? (T2.mv / 1000).toFixed(2) + ' V' : '–'}`;
+  el.textContent = !robot.ok ? 'Thân xe: chưa kết nối' : `Thân xe: đã kết nối · vật cản ${T2.sonar ?? '–'} cm · pin ${T2.mv ? (T2.mv / 1000).toFixed(2) + ' V' : '–'}${robot.bSac ? ' (đang sạc)' : robot.bLv === 2 ? ' (CẠN)' : robot.bLv === 1 ? ' (yếu)' : ''}`;
   el.textContent += ' · ' + chgText();
 }
 
@@ -1424,23 +1429,26 @@ function tryInvite(force) {
 function weatherDone() { const sl = slot(); return !sl || greetLog['#weather'] === sl.key; }
 
 /* ---------------- Sạc tự động (app quyết định, ESP32 bật/tắt nguồn sạc) ---------------- */
-const chg = {bat: null, want: null, lastSend: 0};
+const chg = {bat: null, want: null, lastSend: 0, busyAt: 0};
+function biBusy() { return live.ready || live.connecting || dance.on || finder.on || now() - robot.moveAt < 3000; }
 try { navigator.getBattery?.().then(b => { chg.bat = b; b.addEventListener('levelchange', () => chgSync()); b.addEventListener('chargingchange', () => { chgSync(); showTel(); }); }).catch(() => {}); } catch (e) {}
 function chgSync(force) {
+  if (biBusy()) chg.busyAt = now();
   let want = 1;
   if (S.autoChg && chg.bat) {
     const lvl = Math.round(chg.bat.level * 100);
     if (lvl >= S.chgHi) want = 0; else if (lvl <= S.chgLo) want = 1; else want = chg.want ?? 1;
   }
+  if (now() - chg.busyAt < 120000) want = 0;   // dang tuong tac hoac chua ranh du 2 phut: khong sac dt
   const changed = want !== chg.want; chg.want = want;
   if (robot.ok && (changed || force || now() - chg.lastSend > 30000)) { chg.lastSend = now(); robot.send('C,' + want); }
 }
 function chgText() {
   if (!chg.bat) return 'không đọc được pin điện thoại';
   const lvl = Math.round(chg.bat.level * 100);
-  return `điện thoại ${lvl}%${chg.bat.charging ? ' (đang sạc)' : ''}` + (S.autoChg ? (chg.want === 0 ? ' · đã ngắt sạc' : ' · cho phép sạc') : '');
+  return `điện thoại ${lvl}%${chg.bat.charging ? ' (đang sạc)' : ''}` + (S.autoChg ? (chg.want === 0 ? (now() - chg.busyAt < 120000 ? ' · ngắt sạc (đang chơi với Bi)' : ' · đã ngắt sạc') : ' · cho phép sạc') : '');
 }
-setInterval(() => chgSync(), 30000);
+setInterval(() => chgSync(), 1000);   // chi gui khi doi trang thai hoac moi 30s
 
 /* ---------------- Gọi "Bi ơi": nhận tiếng gọi ngay trên máy (TensorFlow.js speech-commands, học từ giọng người nhà) ---------------- */
 const idb = {
