@@ -126,7 +126,7 @@ h3{font-size:18px;font-weight:600;margin:26px 0 6px}
   <label class="chk"><input type="checkbox" id="sAutoChg"> Tự ngắt sạc để giữ pin điện thoại bền (cần thân xe)</label>
   <div class="inl"><label for="sChgLo">Sạc lại khi pin còn</label><input id="sChgLo" type="number" min="20" max="70" style="width:5em">%<label for="sChgHi">ngắt khi đầy</label><input id="sChgHi" type="number" min="50" max="100" style="width:5em">%</div>
   <p class="note">Ngủ sâu: không có ai khoảng 3 phút sau khi Bi ngủ thì màn hình đen hẳn. Khi có thân xe, camera tắt luôn và cảm biến chuyển động sẽ đánh thức Bi (ban đêm 23h–5h thì không). Khi chưa có thân xe, camera vẫn dò người rất chậm để đánh thức. Chạm vào màn hình luôn đánh thức được.</p>
-  <p class="note"><b>Phiên bản app: 5.97</b></p>
+  <p class="note"><b>Phiên bản app: 5.98</b></p>
   <p class="note">Khóa API chỉ lưu trong trình duyệt của máy này. Đừng chia sẻ link trang có sẵn khóa cho người ngoài.</p>
  </div>
 </div>
@@ -1321,7 +1321,7 @@ function robotTick(t) {
   talkMo.tick();
   if (robot.ok && t - robot.lastSend > 1000) robot.send('P');
   // mat mat nguoi > 3s (va khong co lenh giu dau) thi dua dau ve tu the thuong, tranh bi cui/ngua mai
-  if (robot.ok && !dance.on && !wander.on && now() > robot.holdUntil && now() - (vision.lastSeen || 0) > 3000 && Math.abs(robot.headAngle - robot.baseHead()) >= 2) robot.head(robot.baseHead());
+  if (robot.ok && !live.ready && !dance.on && !wander.on && now() > robot.holdUntil && now() - (vision.lastSeen || 0) > 3000 && Math.abs(robot.headAngle - robot.baseHead()) >= 2) robot.head(robot.baseHead());
 }
 function showTel() {
   const el = $('#tel'), T2 = robot.tel;
