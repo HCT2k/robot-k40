@@ -511,7 +511,7 @@ function onPet() {
 }
 function onSwipe(dir) {
   state.lastTouch = now(); T.gx = dir * .95; T.gy = 0; nextGlance = now() + 2000; SFX.boop();
-  if (robot.ok) robot.drive(dir * 140, -dir * 140, 350);
+  if (robot.ok && !dance.on) robot.drive(dir * 140, -dir * 140, 350);
 }
 
 /* ---------------- Toàn màn hình + giữ sáng ---------------- */
@@ -1161,7 +1161,7 @@ const vision = {
     const m = this.main;
     if (robot.heading !== null) { robot.faceHeading = robot.heading; robot.faceAt = t; }
     if (finder.on) finder.seen();
-    if (!S.follow) return;
+    if (!S.follow || dance.on) return;   // dang nhay: khong xoay/ngang dau theo mat, tranh huy bai nhay
     if (Math.abs(m.gx) > .35 && t - this.lastTurn > 1200) { this.lastTurn = t; robot.turn(clamp(m.gx * 22, -25, 25)); }
     if (Math.abs(m.gy) > .18 && t - this.lastHead > 500) { const a = clamp(Math.round(robot.headAngle - m.gy * 10), -12, 30); if (Math.abs(a - robot.headAngle) >= 2) { this.lastHead = t; clearTimeout(robot.headBack); robot.head(a); } }
   },
