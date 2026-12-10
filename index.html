@@ -126,7 +126,7 @@ h3{font-size:18px;font-weight:600;margin:26px 0 6px}
   <label class="chk"><input type="checkbox" id="sAutoChg"> Tự ngắt sạc để giữ pin điện thoại bền (cần thân xe)</label>
   <div class="inl"><label for="sChgLo">Sạc lại khi pin còn</label><input id="sChgLo" type="number" min="20" max="70" style="width:5em">%<label for="sChgHi">ngắt khi đầy</label><input id="sChgHi" type="number" min="50" max="100" style="width:5em">%</div>
   <p class="note">Ngủ sâu: không có ai khoảng 3 phút sau khi Bi ngủ thì màn hình đen hẳn. Khi có thân xe, camera tắt luôn và cảm biến chuyển động sẽ đánh thức Bi (ban đêm 23h–5h thì không). Khi chưa có thân xe, camera vẫn dò người rất chậm để đánh thức. Chạm vào màn hình luôn đánh thức được.</p>
-  <p class="note"><b>Phiên bản app: 5.9</b></p>
+  <p class="note"><b>Phiên bản app: 5.91</b></p>
   <p class="note">Khóa API chỉ lưu trong trình duyệt của máy này. Đừng chia sẻ link trang có sẵn khóa cho người ngoài.</p>
  </div>
 </div>
@@ -418,7 +418,8 @@ function syncCam() { if (camWanted()) { if (!vision.on) vision.start(); } else i
 const wander = {on: false, byVoice: false, startAt: 0, lastAt: -1e9,
   start(byVoice) { if (!robot.ok) return false; this.on = true; this.byVoice = !!byVoice; this.startAt = now(); this.lastAt = now(); robot.send('X,1'); if (byVoice) setExpr('happy', 1500); return true; },
   stop(send) { if (send && this.on && robot.ok) robot.send('X,0'); this.on = false; },
-  onLine(p) { if (p[1] === 'done' || p[1] === 'stop') { const was = this.on; this.on = false; if (was && p[2] === 'pinyeu') toast('Bi đói pin nên không đi dạo'); if (was && p[2] === 'mep') toast('Bi gặp mép nhiều lần nên thôi không đi dạo (có thể đang trên bàn)'); } }
+  onLine(p) { if (p[1] === '1') toast('Bi bắt đầu đi dạo'); if (p[1] === 'done') toast('Bi đi dạo xong'); if (p[1] === 'stop') toast('Bi dừng đi dạo: ' + ({lenh: 'có lệnh khác', moi: 'lệnh đi dạo mới', pinyeu: 'pin yếu', pincan: 'pin cạn', mep: 'gặp mép nhiều lần', matping: 'mất tín hiệu app', matketnoi: 'mất Bluetooth', ota: 'đang nạp code'}[p[2]] || p[2]));
+    if (p[1] === 'done' || p[1] === 'stop') { const was = this.on; this.on = false; } }
 };
 function goSleep() { if (state.sleep) return; cancelIdle(); state.sleep = true; state.sleepSince = now(); SFX.sleep(); syncCam(); }
 function goDeep() { if (state.deep) return; cancelIdle(); state.sleep = true; state.deep = true; particles = []; syncCam(); }
@@ -587,7 +588,7 @@ const TOOLS = [{functionDeclarations: [
    parameters: {type: 'OBJECT', properties: {type: {type: 'STRING', enum: ['dong_y', 'khong']}}, required: ['type']}},
   {name: 'look', description: 'Nhìn về một hướng: ngửa mặt lên (len), cúi xuống (xuong), trái, phải hoặc nhìn thẳng (giua).',
    parameters: {type: 'OBJECT', properties: {direction: {type: 'STRING', enum: ['len', 'xuong', 'trai', 'phai', 'giua']}}, required: ['direction']}},
-  {name: 'move', description: 'Lái thân xe robot một đoạn ngắn. Chỉ dùng khi người dùng bảo robot di chuyển.',
+  {name: 'move', description: 'Lái thân xe robot một đoạn ngắn theo hướng cụ thể (tiến/lùi/quay). Chỉ dùng khi người dùng bảo di chuyển theo hướng. KHÔNG dùng khi bảo đi chơi, đi dạo, khám phá (dùng di_dao).',
    parameters: {type: 'OBJECT', properties: {action: {type: 'STRING', enum: ['tien', 'lui', 'quay_trai', 'quay_phai', 'dung']}, seconds: {type: 'NUMBER', description: 'Thời gian, tối đa 3 giây'}}, required: ['action']}},
   {name: 'di_dao', description: 'Cho Bi tự đi dạo khám phá quanh nhà chậm rãi khoảng 3 phút (tự né vật cản, tránh mép) khi người dùng bảo "đi chơi đi", "đi dạo đi", "đi khám phá đi". hanh_dong: bat hoặc tat (khi bảo dừng đi dạo).',
    parameters: {type: 'OBJECT', properties: {hanh_dong: {type: 'STRING', enum: ['bat', 'tat']}}, required: ['hanh_dong']}},
