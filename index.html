@@ -126,7 +126,7 @@ h3{font-size:18px;font-weight:600;margin:26px 0 6px}
   <label class="chk"><input type="checkbox" id="sAutoChg"> Tự ngắt sạc để giữ pin điện thoại bền (cần thân xe)</label>
   <div class="inl"><label for="sChgLo">Sạc lại khi pin còn</label><input id="sChgLo" type="number" min="20" max="70" style="width:5em">%<label for="sChgHi">ngắt khi đầy</label><input id="sChgHi" type="number" min="50" max="100" style="width:5em">%</div>
   <p class="note">Ngủ sâu: không có ai khoảng 3 phút sau khi Bi ngủ thì màn hình đen hẳn. Khi có thân xe, camera tắt luôn và cảm biến chuyển động sẽ đánh thức Bi (ban đêm 23h–5h thì không). Khi chưa có thân xe, camera vẫn dò người rất chậm để đánh thức. Chạm vào màn hình luôn đánh thức được.</p>
-  <p class="note"><b>Phiên bản app: 5.98</b></p>
+  <p class="note"><b>Phiên bản app: 6.01</b></p>
   <p class="note">Khóa API chỉ lưu trong trình duyệt của máy này. Đừng chia sẻ link trang có sẵn khóa cho người ngoài.</p>
  </div>
 </div>
@@ -753,7 +753,7 @@ async function handleTools(calls) {
     else if (c.name === 'look') {
       const d = {len: [0, -.8], xuong: [0, .8], trai: [-.9, 0], phai: [.9, 0], giua: [0, 0]}[a.direction] || [0, 0];
       T.gx = d[0]; T.gy = d[1]; nextGlance = now() + 3000;
-      if (a.direction === 'len') robot.head(25, 3000); if (a.direction === 'xuong') robot.head(-8, 1000);   // dau co lo xo: cui nong -8, toi da 1s
+      if (a.direction === 'len') robot.head(25, 3000); if (a.direction === 'xuong') robot.head(robot.baseHead());   // 6.01: khong cui duoi vi tri nghi
     }
     else if (c.name === 'move') {
       if (!robot.ok) out = {result: 'error', note: 'Thân xe chưa kết nối Bluetooth'};
@@ -1192,7 +1192,7 @@ const vision = {
     if (finder.on) finder.seen();
     if (!S.follow || dance.on || wander.on) return;   // dang nhay: khong xoay/ngang dau theo mat, tranh huy bai nhay
     if (Math.abs(m.gx) > .35 && t - this.lastTurn > 1200) { this.lastTurn = t; robot.turn(clamp(m.gx * 22, -25, 25)); }
-    if (Math.abs(m.gy) > .18 && t - this.lastHead > 500) { const a = clamp(Math.round(robot.headAngle - m.gy * 10), live.ready ? robot.baseHead() - 4 : -8, 30); if (Math.abs(a - robot.headAngle) >= 2) { this.lastHead = t; clearTimeout(robot.headBack); robot.head(a); } }
+    if (Math.abs(m.gy) > .18 && t - this.lastHead > 500) { const a = clamp(Math.round(robot.headAngle - m.gy * 10), robot.baseHead(), 30); if (Math.abs(a - robot.headAngle) >= 2) { this.lastHead = t; clearTimeout(robot.headBack); robot.head(a); } }
   },
   jpeg() {
     const v = this.video; if (!v || !v.videoWidth) return null;
@@ -1279,8 +1279,8 @@ const robot = {
   },
   send(s) { if (!this.ok) return; this.lastSend = now(); const d = new TextEncoder().encode(s + '\n'); this.q = this.q.then(() => this.rx.writeValueWithoutResponse(d)).catch(() => {}); },
   drive(l, r, ms) { if (l || r) this.moveAt = now(); this.send(`D,${Math.round(l)},${Math.round(r)},${Math.round(ms)}`); },
-  head(deg, ms) { this.headAngle = deg; this.holdUntil = ms ? now() + ms : 0; this.send(`H,${Math.round(deg)}`); clearTimeout(this.headBack); if (ms) this.headBack = setTimeout(() => this.head(this.baseHead()), ms); },
-  nod() { const b = this.baseHead(); [b + 12, b - 4, b + 10, b].forEach((a, i) => setTimeout(() => this.head(Math.min(30, a)), i * 220)); },
+  head(deg, ms) { deg = Math.max(0, Math.min(30, deg)); this.headAngle = deg; this.holdUntil = ms ? now() + ms : 0; this.send(`H,${Math.round(deg)}`); clearTimeout(this.headBack); if (ms) this.headBack = setTimeout(() => this.head(this.baseHead()), ms); },
+  nod() { const b = this.baseHead(); [b + 10, b, b + 8, b].forEach((a, i) => setTimeout(() => this.head(Math.min(30, a)), i * 220)); },
   turn(deg) { this.moveAt = now(); this.send('T,' + Math.round(deg)); },
   turnWait(deg) { return new Promise(res => { this.onT = res; this.turn(deg); setTimeout(() => { if (this.onT === res) { this.onT = null; res(); } }, 1500); }); },
   async shake() { if (!this.ok || dance.on || wander.on || this.shaking) return; this.shaking = true; try { for (const d of [9, -18, 9]) await this.turnWait(d); } finally { this.shaking = false; } },
@@ -1305,12 +1305,12 @@ const robot = {
   }
 };
 // cu dong tu nhien khi tro chuyen: dau nhun theo giong noi, gat nhe khi dang nghe, than xoay nhe qua lai
-const talkMo = {nextHead: 0, nextSway: 0, sway: 0, gestAt: 0,
+const talkMo = {nextHead: 0, nextSway: 0, sway: 0, gestAt: 0, up: false,
   tick() {
     const t = now();
     if (!live.ready || !robot.ok || dance.on || wander.on || finder.on || robot.shaking || t < robot.holdUntil || t - this.gestAt < 1500) { if (!live.ready) this.sway = 0; return; }
     const b = robot.baseHead(), spk = player.speaking(), fol = t - (vision.lastHead || 0) < 1500;
-    if (spk && !fol && t > this.nextHead) { robot.head(Math.min(30, b + Math.round(player.level() * 5 + rand(0, 3)))); this.nextHead = t + rand(600, 1300); }
+    if (spk && !fol && t > this.nextHead) { this.up = !this.up; robot.head(this.up ? Math.min(30, b + Math.round(5 + player.level() * 4 + rand(0, 2))) : b); this.nextHead = t + rand(450, 900); }   // 6.01: nhun len (b+5..+8) roi ve b, khong xuong duoi b
     else if (!spk && micOpen() && !fol && t > this.nextHead) { robot.head(Math.min(30, b + 4)); setTimeout(() => { if (!player.speaking()) robot.head(b); }, 350); this.nextHead = t + rand(3500, 7000); }
     else if (!spk && t > this.nextHead && Math.abs(robot.headAngle - b) >= 2 && !fol) { robot.head(b); this.nextHead = t + 800; }
     if (spk && t > this.nextSway && t - (vision.lastTurn || 0) > 2500) { const d = this.sway > 0 ? -rand(4, 7) : this.sway < 0 ? rand(4, 7) : (Math.random() < .5 ? -1 : 1) * rand(3, 5); this.sway = clamp(this.sway + d, -8, 8); robot.turn(Math.round(d)); this.nextSway = t + rand(5000, 9000); }
@@ -1488,7 +1488,7 @@ function chgSync(force) {
   let want = 1;
   if (S.autoChg && chg.bat) {
     const lvl = Math.round(chg.bat.level * 100);
-    if (lvl >= S.chgHi) want = 0; else if (lvl <= S.chgLo || state.sleep) want = 1; else want = chg.want ?? 1;   // Bi ngu thi sac luon toi muc ngat, khong can doi xuong muc thap
+    if (lvl >= S.chgHi) chg.hyst = 0; else if (lvl <= S.chgLo || state.sleep) chg.hyst = 1; else chg.hyst = chg.hyst ?? 1; want = chg.hyst;   // nho rieng muc tre (hysteresis), khong bi lan ngat vi dang choi ghi de   // Bi ngu thi sac luon toi muc ngat, khong can doi xuong muc thap
   }
   if (now() - chg.busyAt < 120000) want = 0;   // dang tuong tac hoac chua ranh du 2 phut: khong sac dt
   const changed = want !== chg.want; chg.want = want;
