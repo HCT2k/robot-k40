@@ -126,7 +126,7 @@ h3{font-size:18px;font-weight:600;margin:26px 0 6px}
   <label class="chk"><input type="checkbox" id="sAutoChg"> Tự ngắt sạc để giữ pin điện thoại bền (cần thân xe)</label>
   <div class="inl"><label for="sChgLo">Sạc lại khi pin còn</label><input id="sChgLo" type="number" min="20" max="70" style="width:5em">%<label for="sChgHi">ngắt khi đầy</label><input id="sChgHi" type="number" min="50" max="100" style="width:5em">%</div>
   <p class="note">Ngủ sâu: không có ai khoảng 3 phút sau khi Bi ngủ thì màn hình đen hẳn. Khi có thân xe, camera tắt luôn và cảm biến chuyển động sẽ đánh thức Bi (ban đêm 23h–5h thì không). Khi chưa có thân xe, camera vẫn dò người rất chậm để đánh thức. Chạm vào màn hình luôn đánh thức được.</p>
-  <p class="note"><b>Phiên bản app: 6.01</b></p>
+  <p class="note"><b>Phiên bản app: 6.03</b></p>
   <p class="note">Khóa API chỉ lưu trong trình duyệt của máy này. Đừng chia sẻ link trang có sẵn khóa cho người ngoài.</p>
  </div>
 </div>
@@ -680,7 +680,7 @@ async function startLive() {
   ws.onclose = ev => {
     if (live.ws !== ws) return;                     // phien cu da bi thay, bo qua
     flushIn(); endSessionMemory();
-    const was = live.ready || live.connecting; live.ready = false; live.connecting = false; live.ws = null; cleanupMic(); player.stop();
+    const was = live.ready || live.connecting; live.ready = false; robot.faceBase = null; live.connecting = false; live.ws = null; cleanupMic(); player.stop();
     if (was) setTimeout(() => robot.head(0), 300);   // phien dong bat ngo: ha dau ve thang
     if (was && ev.code !== 1000) onLiveError(ev.code, ev.reason || '');
   };
@@ -701,7 +701,7 @@ function stopLive(msg) {
   if (live.ready) setTimeout(() => robot.head(0), 300);
   flushIn(); endSessionMemory();
   if (live.ws) { try { live.ws.close(1000); } catch (e) {} live.ws = null; }
-  live.ready = false; live.connecting = false; cleanupMic(); player.stop();
+  live.ready = false; robot.faceBase = null; live.connecting = false; cleanupMic(); player.stop();
   if (msg) { setExpr('sleepy', 2500); caption(msg, 3000); }
 }
 function cleanupMic() {
@@ -730,7 +730,7 @@ function sendEvent(text, force) {
   return true;
 }
 function onServer(m) {
-  if (m.setupComplete) { live.ready = true; robot.head(22); live.connecting = false; live.lastAct = now(); setExpr('happy', 1200); caption('Mình đang nghe nè!', 2500); if (!live.pending && vision.names.size) live.pending = 'Bạn đang nhìn thấy ' + [...vision.names].join(', ') + ' trước mặt'; if (live.pending) { const p = live.pending; live.pending = null; setTimeout(() => sendEvent(p, true), 300); } return; }
+  if (m.setupComplete) { live.ready = true; robot.head(0); live.connecting = false; live.lastAct = now(); setExpr('happy', 1200); caption('Mình đang nghe nè!', 2500); if (!live.pending && vision.names.size) live.pending = 'Bạn đang nhìn thấy ' + [...vision.names].join(', ') + ' trước mặt'; if (live.pending) { const p = live.pending; live.pending = null; setTimeout(() => sendEvent(p, true), 300); } return; }
   if (m.goAway) { caption('Phiên trò chuyện sắp hết, chạm 2 lần để nói tiếp', 4000); }
   if (m.toolCall) { handleTools(m.toolCall.functionCalls || []); }
   const sc = m.serverContent; if (!sc) return;
@@ -753,7 +753,7 @@ async function handleTools(calls) {
     else if (c.name === 'look') {
       const d = {len: [0, -.8], xuong: [0, .8], trai: [-.9, 0], phai: [.9, 0], giua: [0, 0]}[a.direction] || [0, 0];
       T.gx = d[0]; T.gy = d[1]; nextGlance = now() + 3000;
-      if (a.direction === 'len') robot.head(25, 3000); if (a.direction === 'xuong') robot.head(robot.baseHead());   // 6.01: khong cui duoi vi tri nghi
+      if (a.direction === 'len') robot.head(12, 3000); if (a.direction === 'xuong') robot.head(robot.baseHead());   // 6.01: khong cui duoi vi tri nghi
     }
     else if (c.name === 'move') {
       if (!robot.ok) out = {result: 'error', note: 'Thân xe chưa kết nối Bluetooth'};
@@ -992,7 +992,7 @@ const finder = {
     this.on = true; this.mode = kieu; this.camByMe = !vision.on;
     if (!vision.on) await vision.start();
     if (!vision.on) { this.on = false; return {result: 'error', note: 'Không mở được camera'}; }
-    robot.head(18);
+    robot.head(0);
     if (vision.present && vision.main && Math.abs(vision.main.gx) < .35) { this.done(true); return {result: 'ok', note: 'Người dùng đang ở ngay trước mặt'}; }
     if (kieu === 'quay_lai' && robot.faceHeading !== null && now() - robot.faceAt < 10 * 60000) {
       this.mode = 've'; robot.send('A,' + Math.round(robot.faceHeading));
@@ -1192,7 +1192,7 @@ const vision = {
     if (finder.on) finder.seen();
     if (!S.follow || dance.on || wander.on) return;   // dang nhay: khong xoay/ngang dau theo mat, tranh huy bai nhay
     if (Math.abs(m.gx) > .35 && t - this.lastTurn > 1200) { this.lastTurn = t; robot.turn(clamp(m.gx * 22, -25, 25)); }
-    if (Math.abs(m.gy) > .18 && t - this.lastHead > 500) { const a = clamp(Math.round(robot.headAngle - m.gy * 10), robot.baseHead(), 30); if (Math.abs(a - robot.headAngle) >= 2) { this.lastHead = t; clearTimeout(robot.headBack); robot.head(a); } }
+    if (!live.ready && Math.abs(m.gy) > .25 && t - this.lastHead > 1200 && !player.speaking() && t > robot.holdUntil) { const a = clamp(Math.round(robot.baseHead() - m.gy * 10), live.ready ? 22 : 0, 30); if (Math.abs(a - robot.baseHead()) >= 3) { this.lastHead = t; clearTimeout(robot.headBack); if (live.ready) robot.faceBase = a; robot.head(a); } }   // 6.02: tinh tu goc nghi, khong bam khi dang noi (dau dang nhun)
   },
   jpeg() {
     const v = this.video; if (!v || !v.videoWidth) return null;
@@ -1263,7 +1263,7 @@ function renderPeople() {
 const UART = '6e400001-b5a3-f393-e0a9-e50e24dcca9e', RX = '6e400002-b5a3-f393-e0a9-e50e24dcca9e', TX = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
 const robot = {
   ok: false, rx: null, q: Promise.resolve(), tel: {}, lastPir: 0, lastSend: 0, headAngle: 0, headBack: 0, holdUntil: 0, moveAt: 0, bLv: 0, bSac: false, lastE: '', heading: null, faceHeading: null, faceAt: 0,
-  baseHead() { return live.ready ? 22 : 0; },
+  baseHead() { return 0; }, faceBase: null,   // 6.03: dau da ngang san (lap co khi), goc nghi luon 0; khong ngang them khi noi chuyen   // 6.02: goc nghi = goc dang nhin mat nguoi, tranh vong lap bam mat <-> ve 22
   async connect() {
     if (!navigator.bluetooth) { toast('Trình duyệt này không hỗ trợ Bluetooth web. Dùng Chrome trên Android.'); return; }
     try {
@@ -1279,7 +1279,7 @@ const robot = {
   },
   send(s) { if (!this.ok) return; this.lastSend = now(); const d = new TextEncoder().encode(s + '\n'); this.q = this.q.then(() => this.rx.writeValueWithoutResponse(d)).catch(() => {}); },
   drive(l, r, ms) { if (l || r) this.moveAt = now(); this.send(`D,${Math.round(l)},${Math.round(r)},${Math.round(ms)}`); },
-  head(deg, ms) { deg = Math.max(0, Math.min(30, deg)); this.headAngle = deg; this.holdUntil = ms ? now() + ms : 0; this.send(`H,${Math.round(deg)}`); clearTimeout(this.headBack); if (ms) this.headBack = setTimeout(() => this.head(this.baseHead()), ms); },
+  head(deg, ms) { deg = Math.max(0, Math.min(15, deg));   /* 6.03: dau da ngang san, chi ngua them toi 15 */ this.headAngle = deg; this.holdUntil = ms ? now() + ms : 0; this.send(`H,${Math.round(deg)}`); clearTimeout(this.headBack); if (ms) this.headBack = setTimeout(() => this.head(this.baseHead()), ms); },
   nod() { const b = this.baseHead(); [b + 10, b, b + 8, b].forEach((a, i) => setTimeout(() => this.head(Math.min(30, a)), i * 220)); },
   turn(deg) { this.moveAt = now(); this.send('T,' + Math.round(deg)); },
   turnWait(deg) { return new Promise(res => { this.onT = res; this.turn(deg); setTimeout(() => { if (this.onT === res) { this.onT = null; res(); } }, 1500); }); },
@@ -1310,8 +1310,8 @@ const talkMo = {nextHead: 0, nextSway: 0, sway: 0, gestAt: 0, up: false,
     const t = now();
     if (!live.ready || !robot.ok || dance.on || wander.on || finder.on || robot.shaking || t < robot.holdUntil || t - this.gestAt < 1500) { if (!live.ready) this.sway = 0; return; }
     const b = robot.baseHead(), spk = player.speaking(), fol = t - (vision.lastHead || 0) < 1500;
-    if (spk && !fol && t > this.nextHead) { this.up = !this.up; robot.head(this.up ? Math.min(30, b + Math.round(5 + player.level() * 4 + rand(0, 2))) : b); this.nextHead = t + rand(450, 900); }   // 6.01: nhun len (b+5..+8) roi ve b, khong xuong duoi b
-    else if (!spk && micOpen() && !fol && t > this.nextHead) { robot.head(Math.min(30, b + 4)); setTimeout(() => { if (!player.speaking()) robot.head(b); }, 350); this.nextHead = t + rand(3500, 7000); }
+    if (spk && !fol && t > this.nextHead) { robot.head(Math.min(30, b + Math.round(5 + player.level() * 2 + rand(0, 1))), 450); this.nextHead = t + rand(4000, 8000); }   // 6.03: thinh thoang ngang nhe (b+5..+8) roi tu ve b, 4-8s/lan
+    else if (!spk && micOpen() && !fol && t > this.nextHead) { robot.head(Math.min(30, b + 4)); setTimeout(() => { if (!player.speaking()) robot.head(b); }, 350); this.nextHead = t + rand(6000, 12000); }
     else if (!spk && t > this.nextHead && Math.abs(robot.headAngle - b) >= 2 && !fol) { robot.head(b); this.nextHead = t + 800; }
     if (spk && t > this.nextSway && t - (vision.lastTurn || 0) > 2500) { const d = this.sway > 0 ? -rand(4, 7) : this.sway < 0 ? rand(4, 7) : (Math.random() < .5 ? -1 : 1) * rand(3, 5); this.sway = clamp(this.sway + d, -8, 8); robot.turn(Math.round(d)); this.nextSway = t + rand(5000, 9000); }
     if (!spk && Math.abs(this.sway) >= 3 && t > this.nextSway && t - (vision.lastTurn || 0) > 2500) { robot.turn(-Math.round(this.sway)); this.sway = 0; this.nextSway = t + 3000; }
