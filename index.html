@@ -126,7 +126,7 @@ h3{font-size:18px;font-weight:600;margin:26px 0 6px}
   <label class="chk"><input type="checkbox" id="sAutoChg"> Tự ngắt sạc để giữ pin điện thoại bền (cần thân xe)</label>
   <div class="inl"><label for="sChgLo">Sạc lại khi pin còn</label><input id="sChgLo" type="number" min="20" max="70" style="width:5em">%<label for="sChgHi">ngắt khi đầy</label><input id="sChgHi" type="number" min="50" max="100" style="width:5em">%</div>
   <p class="note">Ngủ sâu: không có ai khoảng 3 phút sau khi Bi ngủ thì màn hình đen hẳn. Khi có thân xe, camera tắt luôn và cảm biến chuyển động sẽ đánh thức Bi (ban đêm 23h–5h thì không). Khi chưa có thân xe, camera vẫn dò người rất chậm để đánh thức. Chạm vào màn hình luôn đánh thức được.</p>
-  <p class="note"><b>Phiên bản app: 6.04</b></p>
+  <p class="note"><b>Phiên bản app: 6.05</b></p>
   <p class="note">Khóa API chỉ lưu trong trình duyệt của máy này. Đừng chia sẻ link trang có sẵn khóa cho người ngoài.</p>
  </div>
 </div>
@@ -1305,15 +1305,15 @@ const robot = {
   }
 };
 // cu dong tu nhien khi tro chuyen: dau nhun theo giong noi, gat nhe khi dang nghe, than xoay nhe qua lai
-const talkMo = {nextHead: 0, nextSway: 0, sway: 0, gestAt: 0, up: false,
+const talkMo = {nextHead: 0, nextSway: 0, sway: 0, gestAt: 0, up: false, headAt: 0, swayAt: 0,
   tick() {
     const t = now();
     if (!live.ready || !robot.ok || dance.on || wander.on || finder.on || robot.shaking || t < robot.holdUntil || t - this.gestAt < 1500) { if (!live.ready) this.sway = 0; return; }
     const b = robot.baseHead(), spk = player.speaking(), fol = t - (vision.lastHead || 0) < 1500;
-    if (spk && !fol && t > this.nextHead) { robot.head(Math.min(15, b + Math.round(8 + player.level() * 2 + rand(0, 1))), 400); this.nextHead = t + rand(2000, 4000); }   // 6.04: ngang nhanh 8-10 roi tu ve b (0,4s), 2-4s/lan
+    if (spk && !fol && t > this.nextHead && t - this.swayAt > 1500) { robot.head(Math.min(15, b + Math.round(8 + player.level() * 2 + rand(0, 1))), 800); this.headAt = t; this.nextHead = t + rand(2500, 4500); }   // 6.05: ngang 8-10 roi ve (firmware di cham 40 do/s), khong trung luc than xoay (chong sut ap)
     else if (!spk && micOpen() && !fol && t > this.nextHead) { robot.head(Math.min(30, b + 4)); setTimeout(() => { if (!player.speaking()) robot.head(b); }, 350); this.nextHead = t + rand(6000, 12000); }
     else if (!spk && t > this.nextHead && Math.abs(robot.headAngle - b) >= 2 && !fol) { robot.head(b); this.nextHead = t + 800; }
-    if (spk && t > this.nextSway && t - (vision.lastTurn || 0) > 2500) { const tg = (this.sway > 0 ? -1 : this.sway < 0 ? 1 : (Math.random() < .5 ? -1 : 1)) * rand(5, 8), d = Math.round(tg - this.sway); this.sway += d; robot.turn(d); this.nextSway = t + rand(3000, 6000); }   // 6.04: lac qua lai 10-15 do quanh giua, 3-6s/lan
+    if (spk && t > this.nextSway && t - (vision.lastTurn || 0) > 2500 && t - this.headAt > 1800) { this.swayAt = t; const tg = (this.sway > 0 ? -1 : this.sway < 0 ? 1 : (Math.random() < .5 ? -1 : 1)) * rand(5, 8), d = Math.round(tg - this.sway); this.sway += d; robot.turn(d); this.nextSway = t + rand(3000, 6000); }   // 6.04: lac qua lai 10-15 do quanh giua, 3-6s/lan
     if (!spk && Math.abs(this.sway) >= 3 && t > this.nextSway && t - (vision.lastTurn || 0) > 2500) { robot.turn(-Math.round(this.sway)); this.sway = 0; this.nextSway = t + 3000; }
   }
 };
