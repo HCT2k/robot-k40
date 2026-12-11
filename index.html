@@ -126,7 +126,7 @@ h3{font-size:18px;font-weight:600;margin:26px 0 6px}
   <label class="chk"><input type="checkbox" id="sAutoChg"> Tự ngắt sạc để giữ pin điện thoại bền (cần thân xe)</label>
   <div class="inl"><label for="sChgLo">Sạc lại khi pin còn</label><input id="sChgLo" type="number" min="20" max="70" style="width:5em">%<label for="sChgHi">ngắt khi đầy</label><input id="sChgHi" type="number" min="50" max="100" style="width:5em">%</div>
   <p class="note">Ngủ sâu: không có ai khoảng 3 phút sau khi Bi ngủ thì màn hình đen hẳn. Khi có thân xe, camera tắt luôn và cảm biến chuyển động sẽ đánh thức Bi (ban đêm 23h–5h thì không). Khi chưa có thân xe, camera vẫn dò người rất chậm để đánh thức. Chạm vào màn hình luôn đánh thức được.</p>
-  <p class="note"><b>Phiên bản app: 6.05</b></p>
+  <p class="note"><b>Phiên bản app: 6.06</b></p>
   <p class="note">Khóa API chỉ lưu trong trình duyệt của máy này. Đừng chia sẻ link trang có sẵn khóa cho người ngoài.</p>
  </div>
 </div>
@@ -1280,7 +1280,7 @@ const robot = {
   send(s) { if (!this.ok) return; this.lastSend = now(); const d = new TextEncoder().encode(s + '\n'); this.q = this.q.then(() => this.rx.writeValueWithoutResponse(d)).catch(() => {}); },
   drive(l, r, ms) { if (l || r) this.moveAt = now(); this.send(`D,${Math.round(l)},${Math.round(r)},${Math.round(ms)}`); },
   head(deg, ms) { deg = Math.max(0, Math.min(15, deg));   /* 6.03: dau da ngang san, chi ngua them toi 15 */ this.headAngle = deg; this.holdUntil = ms ? now() + ms : 0; this.send(`H,${Math.round(deg)}`); clearTimeout(this.headBack); if (ms) this.headBack = setTimeout(() => this.head(this.baseHead()), ms); },
-  nod() { const b = this.baseHead(); [b + 10, b, b + 8, b].forEach((a, i) => setTimeout(() => this.head(Math.min(30, a)), i * 220)); },
+  nod() { const b = this.baseHead(); [b + 10, b, b + 8, b].forEach((a, i) => setTimeout(() => this.head(Math.min(30, a)), i * 650)); },   // 6.06: firmware di cham 40 do/s -> moi nhip 650 ms moi kip toi
   turn(deg) { this.moveAt = now(); this.send('T,' + Math.round(deg)); },
   turnWait(deg) { return new Promise(res => { this.onT = res; this.turn(deg); setTimeout(() => { if (this.onT === res) { this.onT = null; res(); } }, 1500); }); },
   async shake() { if (!this.ok || dance.on || wander.on || this.shaking) return; this.shaking = true; try { for (const d of [9, -18, 9]) await this.turnWait(d); } finally { this.shaking = false; } },
@@ -1308,7 +1308,7 @@ const robot = {
 const talkMo = {nextHead: 0, nextSway: 0, sway: 0, gestAt: 0, up: false, headAt: 0, swayAt: 0,
   tick() {
     const t = now();
-    if (!live.ready || !robot.ok || dance.on || wander.on || finder.on || robot.shaking || t < robot.holdUntil || t - this.gestAt < 1500) { if (!live.ready) this.sway = 0; return; }
+    if (!live.ready || !robot.ok || dance.on || wander.on || finder.on || robot.shaking || t < robot.holdUntil || t - this.gestAt < 2500) { if (!live.ready) this.sway = 0; return; }
     const b = robot.baseHead(), spk = player.speaking(), fol = t - (vision.lastHead || 0) < 1500;
     if (spk && !fol && t > this.nextHead && t - this.swayAt > 1500) { robot.head(Math.min(15, b + Math.round(8 + player.level() * 2 + rand(0, 1))), 800); this.headAt = t; this.nextHead = t + rand(2500, 4500); }   // 6.05: ngang 8-10 roi ve (firmware di cham 40 do/s), khong trung luc than xoay (chong sut ap)
     else if (!spk && micOpen() && !fol && t > this.nextHead) { robot.head(Math.min(30, b + 4)); setTimeout(() => { if (!player.speaking()) robot.head(b); }, 350); this.nextHead = t + rand(6000, 12000); }
