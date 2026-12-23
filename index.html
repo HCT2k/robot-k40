@@ -106,6 +106,10 @@ h3{font-size:18px;font-weight:600;margin:26px 0 6px}
   <div class="row" style="flex-wrap:wrap;gap:8px"><button id="hcBtn" type="button">Hiệu chỉnh đầu</button></div>
   <p class="note">Bi đứng yên trên sàn, đầu đang tì lên vấu, bấm "Hiệu chỉnh đầu". Bi tự thả servo đo góc nghỉ bằng cảm biến nghiêng của điện thoại, tìm chỗ chạm vấu, rồi thử gật lên tối đa 31° (khoảng 40 giây). Làm lại khi tháo lắp tay servo hay đổi vấu.</p>
   <div class="tel" id="hcStat">Đầu: chưa có thông tin</div>
+  <div class="row" style="flex-wrap:wrap;gap:8px"><button id="tGat" type="button">Thử gật đầu</button><button id="tLen" type="button">Ngửa hết mức</button><button id="tVe" type="button">Về nghỉ</button><button id="tTha" type="button">Thả servo</button><button id="tNhun" type="button">Nhún như lúc nói</button><button id="tLac" type="button">Lắc thân</button></div>
+  <div class="row" style="flex-wrap:wrap;gap:8px"><button id="tSvLen" type="button">Servo ngửa 0,5°</button><button id="tSvXuong" type="button">Servo cúi 0,5°</button></div>
+  <div class="tel" id="tDo">Góc đầu (cảm biến điện thoại): –</div>
+  <p class="note">Nút kiểm tra: "Servo ngửa/cúi 0,5°" điều khiển servo trực tiếp từ điểm nghỉ đã lưu; đầu lên quá 31° thì app tự hạ về. Sau 20 giây không bấm, Bi tự thả servo. Các nút khác tự thoát chế độ này.</p>
   <p class="note">Đặt Bi giữa sàn trống, bấm "Thử quay đúng 1 vòng". Quay thiếu hay thừa thì báo Claude để tính K mới, gõ vào ô rồi bấm Gửi K (Bi tự nhớ).</p>
   <video id="pv" playsinline muted autoplay></video>
   <div class="tel" id="vStat">Camera: đang tắt</div>
@@ -129,7 +133,7 @@ h3{font-size:18px;font-weight:600;margin:26px 0 6px}
   <label class="chk"><input type="checkbox" id="sAutoChg"> Tự ngắt sạc để giữ pin điện thoại bền (cần thân xe)</label>
   <div class="inl"><label for="sChgLo">Sạc lại khi pin còn</label><input id="sChgLo" type="number" min="20" max="70" style="width:5em">%<label for="sChgHi">ngắt khi đầy</label><input id="sChgHi" type="number" min="50" max="100" style="width:5em">%</div>
   <p class="note">Ngủ sâu: không có ai khoảng 3 phút sau khi Bi ngủ thì màn hình đen hẳn. Khi có thân xe, camera tắt luôn và cảm biến chuyển động sẽ đánh thức Bi (ban đêm 23h–5h thì không). Khi chưa có thân xe, camera vẫn dò người rất chậm để đánh thức. Chạm vào màn hình luôn đánh thức được.</p>
-  <p class="note"><b>Phiên bản app: 6.21</b></p>
+  <p class="note"><b>Phiên bản app: 6.22</b></p>
   <p class="note">Khóa API chỉ lưu trong trình duyệt của máy này. Đừng chia sẻ link trang có sẵn khóa cho người ngoài.</p>
  </div>
 </div>
@@ -1421,10 +1425,24 @@ async function hieuChinhDau() {
     toast('Hiệu chỉnh đầu xong', 3000);
   } catch (e) {
     robot.send('J,-1', true);   // tha servo, dau roi ve vau; 20 s sau ESP32 tu thoat che do hieu chinh
-    st('Lỗi (6.21): ' + (e && e.message ? e.message : e) + '\nGhi (servo→góc đầu): ' + ghi.slice(-40).join('  ')); toast('Hiệu chỉnh đầu chưa xong', 4000);
+    st('Lỗi (6.22): ' + (e && e.message ? e.message : e) + '\nGhi (servo→góc đầu): ' + ghi.slice(-40).join('  ')); toast('Hiệu chỉnh đầu chưa xong', 4000);
   } finally { self.__hcOn = false; btn.disabled = false; }
 }
 $('#hcBtn').addEventListener('click', hieuChinhDau);
+// 6.22: nut kiem tra dau
+const tKt = {s: null, raw: false};
+const ktThoat = () => { tKt.s = null; if (tKt.raw) { robot.send('U'); tKt.raw = false; } };   // thoat che do servo truc tiep (J) truoc khi gui H
+const ktOk = () => { if (!robot.ok) { toast('Chưa kết nối thân xe'); return false; } if (self.__hcOn) { toast('Đang hiệu chỉnh'); return false; } return true; };
+$('#tGat').addEventListener('click', () => { if (ktOk()) { ktThoat(); robot.send('C,0'); setTimeout(() => robot.nod(), 200); } });
+$('#tLen').addEventListener('click', () => { if (ktOk()) { ktThoat(); robot.head(15, 2000); } });
+$('#tVe').addEventListener('click', () => { if (ktOk()) { ktThoat(); robot.head(0); } });
+$('#tNhun').addEventListener('click', () => { if (ktOk()) { ktThoat(); robot.head(Math.max(3, Math.round((robot.hcMax || 6) * 0.8)), 800); } });
+$('#tLac').addEventListener('click', () => { if (ktOk()) { ktThoat(); robot.send('V,2'); } });
+$('#tTha').addEventListener('click', () => { if (ktOk()) { tKt.s = null; tKt.raw = true; robot.send('J,-1'); } });
+const ktSv = d => { if (!ktOk()) return; if (tKt.s === null) tKt.s = robot.hcOk && robot.hcG0 > 20 ? robot.hcG0 : 98; const up = robot.hcOk && Math.abs(robot.hcDir) === 1 ? robot.hcDir : -1; tKt.s += up * d; tKt.raw = true; robot.send('J,' + Math.round(tKt.s * 10)); };
+$('#tSvLen').addEventListener('click', () => ktSv(0.5));
+$('#tSvXuong').addEventListener('click', () => ktSv(-0.5));
+setInterval(() => { const el = $('#tDo'); if (!el || !$('#set').classList.contains('on')) return; const t = headTilt(300); el.textContent = `Góc đầu (cảm biến điện thoại): ${t === null ? '–' : t.toFixed(1) + '°'}` + (tKt.s !== null ? ` · servo ${tKt.s.toFixed(1)}°` : '') + (robot.hcOk ? ` · nghỉ ${robot.hcG0.toFixed(1)}°, ngửa thêm ${robot.hcMax}°` : ''); if (tKt.s !== null && t !== null && t > 31) { tKt.s = null; tKt.raw = true; robot.send('J,-1'); toast('Đầu quá 31°: đã thả servo'); } }, 300);
 // an toan: dau ngua qua 32 do (vd lech, bi xo) thi ha ve nghi
 setInterval(() => { if (!robot.ok || self.__hcOn || !robot.hcOk) return; const t = headTilt(300); if (t !== null && t > 32) robot.send('H,0'); }, 400);
 $('#sCam').addEventListener('change', e => { if (e.target.checked) vision.start(); else vision.stop(); });
