@@ -103,6 +103,9 @@ h3{font-size:18px;font-weight:600;margin:26px 0 6px}
   <label class="chk"><input type="checkbox" id="sFollow"> Quay người theo người đang nói chuyện (khi có thân xe)</label>
   <div class="row" style="flex-wrap:wrap;gap:8px"><button id="calSpin" type="button">Thử quay đúng 1 vòng</button>
     <label for="calK">Hệ số quay (K)</label><input id="calK" type="number" inputmode="numeric" style="width:6em" placeholder="vd 215"><button id="calSet" type="button">Gửi K</button></div>
+  <div class="row" style="flex-wrap:wrap;gap:8px"><button id="hcBtn" type="button">Hiệu chỉnh đầu</button></div>
+  <p class="note">Bi đứng yên trên sàn, đầu đang tì lên vấu, bấm "Hiệu chỉnh đầu". Bi tự thả servo đo góc nghỉ bằng cảm biến nghiêng của điện thoại, tìm chỗ chạm vấu, rồi thử gật lên tối đa 31° (khoảng 40 giây). Làm lại khi tháo lắp tay servo hay đổi vấu.</p>
+  <div class="tel" id="hcStat">Đầu: chưa có thông tin</div>
   <p class="note">Đặt Bi giữa sàn trống, bấm "Thử quay đúng 1 vòng". Quay thiếu hay thừa thì báo Claude để tính K mới, gõ vào ô rồi bấm Gửi K (Bi tự nhớ).</p>
   <video id="pv" playsinline muted autoplay></video>
   <div class="tel" id="vStat">Camera: đang tắt</div>
@@ -126,7 +129,7 @@ h3{font-size:18px;font-weight:600;margin:26px 0 6px}
   <label class="chk"><input type="checkbox" id="sAutoChg"> Tự ngắt sạc để giữ pin điện thoại bền (cần thân xe)</label>
   <div class="inl"><label for="sChgLo">Sạc lại khi pin còn</label><input id="sChgLo" type="number" min="20" max="70" style="width:5em">%<label for="sChgHi">ngắt khi đầy</label><input id="sChgHi" type="number" min="50" max="100" style="width:5em">%</div>
   <p class="note">Ngủ sâu: không có ai khoảng 3 phút sau khi Bi ngủ thì màn hình đen hẳn. Khi có thân xe, camera tắt luôn và cảm biến chuyển động sẽ đánh thức Bi (ban đêm 23h–5h thì không). Khi chưa có thân xe, camera vẫn dò người rất chậm để đánh thức. Chạm vào màn hình luôn đánh thức được.</p>
-  <p class="note"><b>Phiên bản app: 6.07</b></p>
+  <p class="note"><b>Phiên bản app: 6.10</b></p>
   <p class="note">Khóa API chỉ lưu trong trình duyệt của máy này. Đừng chia sẻ link trang có sẵn khóa cho người ngoài.</p>
  </div>
 </div>
@@ -423,6 +426,12 @@ const wander = {on: false, byVoice: false, startAt: 0, lastAt: -1e9, dur: 5 * 60
     if (p[1] === '1') toast('Bi bắt đầu đi dạo'); if (p[1] === 'done') toast('Bi đi dạo xong'); if (p[1] === 'stop') toast('Bi dừng đi dạo: ' + ({lenh: 'có lệnh khác', moi: 'lệnh đi dạo mới', pinyeu: 'pin yếu', pincan: 'pin cạn', mep: 'gặp mép nhiều lần', matping: 'mất tín hiệu app', matketnoi: 'mất Bluetooth', ota: 'đang nạp code'}[p[2]] || p[2]));
     if (p[1] === 'done' || p[1] === 'stop') { this.on = false; this.cont = false; } }
 };
+// 6.09: bi bao "di ngu di"/"thoi" khi dang noi chuyen -> noi xong cau chao thi dong phien Gemini; 30 phut khong tu bat chuyen (moi thu khac van binh thuong)
+function thoiNoi() {
+  state.imLang = now() + 30 * 60000;
+  const t0 = now(), xong = () => { if (player.speaking() && now() - t0 < 8000) { setTimeout(xong, 300); return; } if (live.ready || live.connecting) stopLive(); setExpr('sleepy', 2000); };
+  setTimeout(xong, 1200);
+}
 function goSleep() { if (state.sleep) return; cancelIdle(); state.sleep = true; state.sleepSince = now(); SFX.sleep(); syncCam(); }
 function goDeep() { if (state.deep) return; cancelIdle(); state.sleep = true; state.deep = true; particles = []; syncCam(); }
 function pirWake() { if (!state.deep || S.act !== 'always' || isNight()) return; state.deep = false; state.sleepSince = now() - 120000; syncCam(); }
@@ -614,6 +623,7 @@ const TOOLS = [{functionDeclarations: [
   {name: 'list_reminders', description: 'Xem các báo thức, nhắc việc đang đặt.', parameters: {type: 'OBJECT', properties: {}}},
   {name: 'cancel_reminder', description: 'Hủy báo thức hoặc nhắc việc. Truyền id lấy từ list_reminders, hoặc một từ khóa trong nội dung.',
    parameters: {type: 'OBJECT', properties: {id: {type: 'STRING'}, keyword: {type: 'STRING'}}}},
+  {name: 'di_ngu', description: 'Kết thúc cuộc trò chuyện khi người dùng bảo Bi đi ngủ đi, nghỉ đi, thôi không nói nữa. Trước khi gọi hãy chào thật ngắn (1 câu). Sau đó Bi thôi nói chuyện, không tự bắt chuyện lại trong 30 phút.', parameters: {type: 'OBJECT', properties: {}}},
   {name: 'stop_alarm', description: 'Tắt chuông đang kêu. Nếu người dùng muốn ngủ thêm thì gọi set_reminder với minutes_from_now.', parameters: {type: 'OBJECT', properties: {}}},
   {name: 'recall_memory', description: 'Tìm trong sổ ký ức những chuyện cũ không có sẵn trong lời dặn. Truyền từ khóa và/hoặc tên người.',
    parameters: {type: 'OBJECT', properties: {keyword: {type: 'STRING'}, who: {type: 'STRING'}}}},
@@ -784,6 +794,7 @@ async function handleTools(calls) {
         out = !wander.on ? {result: 'error', note: 'Thân xe không đi dạo được (có thể pin yếu dưới 7,2V). Nói thật với người dùng.'} : {result: 'ok', note: 'Bi bắt đầu đi dạo chậm khoảng 5 phút, chạm màn hình hoặc bảo dừng là thôi'}; }
     }
     else if (c.name === 'stop_alarm') { stopRing(); out = {result: 'ok'}; }
+    else if (c.name === 'di_ngu') { thoiNoi(); out = {result: 'ok', note: 'Cuộc trò chuyện sẽ kết thúc ngay sau câu chào. Không nói thêm gì nữa.'}; }
     else if (c.name === 'recall_memory') { out = recallMemory(a); }
     else if (c.name === 'save_memory') { addNotes([{who: a.who || 'chung', note: a.note}]); out = {result: 'ok'}; }
     else if (c.name === 'who_is_here') { out = vision.on ? {result: 'ok', known: [...vision.names], so_nguoi_thay: vision.count} : {result: 'error', note: 'Camera đang tắt'}; }
@@ -1169,6 +1180,7 @@ const vision = {
     if (!this.present && now() - this.lastSeen > 3000) return;
     if (Object.keys(people).length && (!this.recReady() || this.recNeed > 0) && tries < 14) { setTimeout(() => this.arrive(tries + 1), 700); return; }
     if (S.act !== 'always' && !live.ready) return;
+    if (now() < (state.imLang || 0)) return;   // 6.09: vua bi bao thoi noi chuyen -> thay nguoi cung khong tu chao
     cancelIdle(); state.lastTouch = now(); if (state.sleep) wakeIfSleeping();
     const sl = slot(), names = [...this.names];
     if (!sl) { setExpr('happy', 1500); return; }
@@ -1274,10 +1286,10 @@ const robot = {
       const tx = await srv.getCharacteristic(TX); await tx.startNotifications();
       let line = '';
       tx.addEventListener('characteristicvaluechanged', e => { line += new TextDecoder().decode(e.target.value); let i; while ((i = line.indexOf('\n')) >= 0) { this.onLine(line.slice(0, i).trim()); line = line.slice(i + 1); } });
-      this.ok = true; showTel(); chgSync(true); toast('Đã kết nối thân xe'); setExpr('happy', 1500); SFX.wake();
+      this.ok = true; setTimeout(() => this.send('U'), 1500); showTel(); chgSync(true); toast('Đã kết nối thân xe'); setExpr('happy', 1500); SFX.wake();
     } catch (e) { if (e.name !== 'NotFoundError') toast('Không kết nối được: ' + e.message); }
   },
-  send(s) { if (!this.ok) return; this.lastSend = now(); const d = new TextEncoder().encode(s + '\n'); this.q = this.q.then(() => this.rx.writeValueWithoutResponse(d)).catch(() => {}); },
+  send(s, force) { if (!this.ok || (self.__hcOn && !force)) return; this.lastSend = now(); const d = new TextEncoder().encode(s + '\n'); this.q = this.q.then(() => this.rx.writeValueWithoutResponse(d)).catch(() => {}); },
   drive(l, r, ms) { if (l || r) this.moveAt = now(); this.send(`D,${Math.round(l)},${Math.round(r)},${Math.round(ms)}`); },
   head(deg, ms) { deg = Math.max(0, Math.min(15, deg));   /* 6.03: dau da ngang san, chi ngua them toi 15 */ this.headAngle = deg; this.holdUntil = ms ? now() + ms : 0; this.send(`H,${Math.round(deg)}`); clearTimeout(this.headBack); if (ms) this.headBack = setTimeout(() => this.head(this.baseHead()), ms); },
   nod() { const b = this.baseHead(); [b + 10, b, b + 8, b].forEach((a, i) => setTimeout(() => this.head(Math.min(30, a)), i * 650)); },   // 6.06: firmware di cham 40 do/s -> moi nhip 650 ms moi kip toi
@@ -1286,6 +1298,7 @@ const robot = {
   async shake() { if (!this.ok || dance.on || wander.on || this.shaking) return; this.shaking = true; try { for (const d of [9, -18, 9]) await this.turnWait(d); } finally { this.shaking = false; } },
   onLine(l) {
     const p = l.split(',');
+    if (p[0] === 'U') hcInfo(p);
     if (p[0] === 'G') this.heading = +p[1];
     if (p[0] === 'T' && this.onT) { const f = this.onT; this.onT = null; f(p); }
     if (p[0] === 'Q' || (p[0] === 'T' && p[1] === 'done')) finder.onLine(p);
@@ -1355,6 +1368,67 @@ $('#bMemTidy').addEventListener('click', () => { readSettings(); toast('Đang d�
 $('#bMemClear').addEventListener('click', () => { if (!memClearArm) { memClearArm = true; $('#bMemClear').textContent = 'Bấm lần nữa để xóa hết'; setTimeout(() => { memClearArm = false; $('#bMemClear').textContent = 'Xóa hết sổ ký ức'; }, 4000); return; } memory.notes = []; memory.profiles = {}; memory.lastTidy = ''; saveMem(); renderMem(); memClearArm = false; $('#bMemClear').textContent = 'Xóa hết sổ ký ức'; toast('Đã xóa sổ ký ức'); });
 $('#calSpin').addEventListener('click', () => { if (!robot.ok) { toast('Chưa kết nối thân xe'); return; } robot.send('Z'); setTimeout(() => robot.send('T,360'), 300); toast('Bi đang quay 1 vòng'); });
 $('#calSet').addEventListener('click', () => { const k = parseInt($('#calK').value, 10); if (!robot.ok) { toast('Chưa kết nối thân xe'); return; } if (!(k > 10 && k < 5000)) { toast('K không hợp lệ'); return; } robot.send('K,' + k); toast('Đã gửi K,' + k); });
+/* ---------- 6.10: hieu chinh dau (co kieu E + vau) bang cam bien nghieng dien thoai ---------- */
+const tiltS = {buf: [], sg: +(localStorage.getItem('hcSign') || 1)};
+window.addEventListener('devicemotion', e => { const g = e.accelerationIncludingGravity; if (!g || g.z == null || g.x == null) return; tiltS.buf.push([now(), Math.atan2(g.z, Math.hypot(g.x, g.y)) * 180 / Math.PI]); if (tiltS.buf.length > 300) tiltS.buf.shift(); });
+function tiltAvg(ms = 400) { const t0 = now() - ms, v = tiltS.buf.filter(x => x[0] >= t0).map(x => x[1]); return v.length >= 3 ? v.reduce((a, b) => a + b, 0) / v.length : null; }
+function headTilt(ms) { const t = tiltAvg(ms); return t === null ? null : tiltS.sg * t; }   // goc ngua cua dau (do), 0 = dung thang
+function hcInfo(p) { const ok = p[4] === '1'; robot.hcOk = ok; if (self.__hcOn) return; const el = $('#hcStat'); if (el) el.textContent = ok ? `Đầu: đã hiệu chỉnh (servo nghỉ ${(+p[1] / 10).toFixed(1)}°, ngửa thêm tối đa ${(+p[3] / 10).toFixed(1)}°)` : 'Đầu: CHƯA hiệu chỉnh. Bấm "Hiệu chỉnh đầu".'; if (!ok) toast('Đầu Bi chưa hiệu chỉnh: vào Cài đặt, bấm "Hiệu chỉnh đầu"', 5000); }
+const hcWait = ms => new Promise(r => setTimeout(r, ms));
+async function hieuChinhDau() {
+  if (!robot.ok) { toast('Chưa kết nối thân xe'); return; }
+  if (self.__hcOn) return;
+  const st = m => { $('#hcStat').textContent = m; };
+  if (tiltAvg(1500) === null) { st('Không đọc được cảm biến nghiêng của điện thoại.'); return; }
+  const J = a => robot.send('J,' + Math.round(a * 10), true);
+  const T = async (ms = 700) => { await hcWait(ms); return tiltS.sg * tiltAvg(350); };
+  const btn = $('#hcBtn'); btn.disabled = true;
+  try {
+    if (wander.on) robot.send('X,0'); robot.send('N,0'); robot.send('V,0'); robot.send('D,0,0,0'); await hcWait(800);
+    self.__hcOn = true;
+    st('Bước 1/4: thả servo, đo góc nghỉ trên vấu…');
+    J(-0.1); await hcWait(2000);
+    const raw0 = tiltAvg(700); tiltS.sg = raw0 < 0 ? -1 : 1; const t0 = Math.abs(raw0);
+    if (t0 < 5 || t0 > 29) throw `Góc nghỉ đo được ${t0.toFixed(1)}°, không hợp lý (cần 5–29°). Kiểm tra đầu có tì lên vấu và Bi đứng trên sàn phẳng.`;
+    st(`Góc nghỉ trên vấu: ${t0.toFixed(1)}°. Bước 2/4: tìm chiều quay servo…`);
+    let s = 90; J(s); let t = await T(1300), up = 0;
+    for (const d of [3, -3, 6, -6, 10, -10, 15, -15, 20, -20, 25, -25]) {
+      J(s + d); const tt = await T(800);
+      if (tt > t + 1.5) { up = Math.sign(d); s += d; t = tt; break; }
+      if (tt < t - 1.5) { up = -Math.sign(d); s += d; t = tt; break; }
+      J(s); await T(500);
+    }
+    if (!up) throw 'Servo quay mà đầu không đổi góc. Kiểm tra tay servo đã bắt chặt vào tai chưa.';
+    for (let i = 0; t < t0 + 4 && i < 40; i++) { s += up; J(s); t = await T(350); if (t > 29) break; }   // nhac khoi vau
+    for (let i = 0; t > 29 && i < 30; i++) { s -= up; J(s); t = await T(350); }                       // dang cao qua: ha xuong
+    if (t < t0 + 2) throw 'Không nhấc được đầu khỏi vấu.';
+    st('Bước 3/4: hạ từ từ tìm chỗ chạm vấu…');
+    let prevT = t, contact = null; const k = [];
+    for (let i = 0; i < 60; i++) { s -= up; J(s); t = await T(450); if (t <= t0 + 0.6) { contact = s; break; } k.push(prevT - t); prevT = t; }
+    if (contact === null) throw 'Không tìm thấy chỗ chạm vấu.';
+    k.sort((a, b) => a - b); const slope = Math.min(1.5, Math.max(0.5, k.length ? k[k.length >> 1] : 1));
+    const g0 = contact + up * 1.5, tRest = t0 + 1.5 * slope;
+    if (31 - tRest < 3) throw `Góc nghỉ ${t0.toFixed(1)}° cao quá, không còn chỗ gật (tối đa 31°). Hạ vấu thấp xuống.`;
+    let dmax = Math.min(15, (31 - tRest) / slope);
+    robot.send(`U,${Math.round(g0 * 10)},${up},${Math.round(dmax * 10)}`, true); self.__hcOn = false; await hcWait(1500);
+    st('Bước 4/4: thử ngửa tối đa…');
+    let tMax = 0;
+    for (let lan = 0; lan < 3; lan++) {
+      robot.send('H,15', true); await hcWait(1600); tMax = headTilt(400); robot.send('H,0', true); await hcWait(1500);
+      if (tMax <= 31.5) break;
+      dmax = Math.max(2, dmax - (tMax - 31) / slope - 0.5); robot.send(`U,${Math.round(g0 * 10)},${up},${Math.round(dmax * 10)}`, true); await hcWait(800);
+    }
+    localStorage.setItem('hcSign', tiltS.sg);
+    st(`Xong. Nghỉ trên vấu ${t0.toFixed(1)}°, ngửa tối đa đo được ${tMax.toFixed(1)}° (servo nghỉ ${g0.toFixed(1)}°, chiều ${up}).`);
+    toast('Hiệu chỉnh đầu xong', 3000);
+  } catch (e) {
+    robot.send('J,-1', true);   // tha servo, dau roi ve vau; 20 s sau ESP32 tu thoat che do hieu chinh
+    st('Lỗi: ' + (e && e.message ? e.message : e)); toast('Hiệu chỉnh đầu chưa xong', 4000);
+  } finally { self.__hcOn = false; btn.disabled = false; }
+}
+$('#hcBtn').addEventListener('click', hieuChinhDau);
+// an toan: dau ngua qua 32 do (vd lech, bi xo) thi ha ve nghi
+setInterval(() => { if (!robot.ok || self.__hcOn || !robot.hcOk) return; const t = headTilt(300); if (t !== null && t > 32) robot.send('H,0'); }, 400);
 $('#sCam').addEventListener('change', e => { if (e.target.checked) vision.start(); else vision.stop(); });
 $('#bEnroll').addEventListener('click', async () => {
   const n = $('#pName').value.trim(); if (!n) { toast('Nhập tên trước đã'); return; }
@@ -1464,6 +1538,7 @@ try { inviteLog = JSON.parse(localStorage.getItem('k40invite') || '{}'); } catch
 function tryInvite(force) {
   const h = hourNow();
   if (!force && (!S.invite || !S.key || cooling() || S.act !== 'always' || h < 8 || h >= 21 || live.ready || live.connecting || state.sleep)) return false;
+  if (!force && now() < (state.imLang || 0)) return false;   // 6.09: vua bi bao thoi noi chuyen
   if (!vision.present || !vision.names.size) return false;
   if (!force && now() - state.lastTouch < 240000) return false;
   const T0 = Date.now();
