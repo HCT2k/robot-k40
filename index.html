@@ -129,7 +129,7 @@ h3{font-size:18px;font-weight:600;margin:26px 0 6px}
   <label class="chk"><input type="checkbox" id="sAutoChg"> Tự ngắt sạc để giữ pin điện thoại bền (cần thân xe)</label>
   <div class="inl"><label for="sChgLo">Sạc lại khi pin còn</label><input id="sChgLo" type="number" min="20" max="70" style="width:5em">%<label for="sChgHi">ngắt khi đầy</label><input id="sChgHi" type="number" min="50" max="100" style="width:5em">%</div>
   <p class="note">Ngủ sâu: không có ai khoảng 3 phút sau khi Bi ngủ thì màn hình đen hẳn. Khi có thân xe, camera tắt luôn và cảm biến chuyển động sẽ đánh thức Bi (ban đêm 23h–5h thì không). Khi chưa có thân xe, camera vẫn dò người rất chậm để đánh thức. Chạm vào màn hình luôn đánh thức được.</p>
-  <p class="note"><b>Phiên bản app: 6.12</b></p>
+  <p class="note"><b>Phiên bản app: 6.14</b></p>
   <p class="note">Khóa API chỉ lưu trong trình duyệt của máy này. Đừng chia sẻ link trang có sẵn khóa cho người ngoài.</p>
  </div>
 </div>
@@ -1391,18 +1391,22 @@ async function hieuChinhDau() {
     J(-0.1); await hcWait(2000);
     const raw0 = tiltAvg(700); ghi.push('thả→' + (raw0 === null ? 'null' : raw0.toFixed(1))); tiltS.sg = raw0 < 0 ? -1 : 1; const t0 = Math.abs(raw0);
     if (t0 < 5 || t0 > 29) throw `Góc nghỉ đo được ${t0.toFixed(1)}°, không hợp lý (cần 5–29°). Kiểm tra đầu có tì lên vấu và Bi đứng trên sàn phẳng.`;
+    if (t0 > 27) throw `Đầu nghỉ trên vấu ở ${t0.toFixed(1)}°, quá cao: chỉ còn ${(31 - t0).toFixed(1)}° để gật tới 31°. Hạ vấu thấp xuống để nghỉ khoảng 20°.`;
     st(`Góc nghỉ trên vấu: ${t0.toFixed(1)}°. Bước 2/4: tìm chiều quay servo…`);
     let s = robot.hcOk && robot.hcG0 > 20 ? robot.hcG0 : 90; J(s); let t = await T(1300), up = 0;   // 6.12: da hieu chinh thi bat dau tu diem nghi cu (khong giat len 90)
-    for (const d of [3, -3, 6, -6, 10, -10, 15, -15, 20, -20, 25, -25]) {
+    if (robot.hcOk && Math.abs(robot.hcDir) === 1) up = robot.hcDir;   // 6.14: da biet chieu (servo giam = ngua) -> khong do nua
+    if (!up) for (const d of [2, -2, 4, -4, 6, -6, 9, -9, 12, -12]) {   // 6.13: buoc nho, qua 30,5 do thi rut ve ngay
       J(s + d); const tt = await T(800);
+      if (tt > 30.5) { up = Math.sign(d); J(s); t = await T(600); break; }
       if (tt > t + 1.5) { up = Math.sign(d); s += d; t = tt; break; }
       if (tt < t - 1.5) { up = -Math.sign(d); s += d; t = tt; break; }
       J(s); await T(500);
     }
     if (!up) throw 'Servo quay mà đầu không đổi góc. Kiểm tra tay servo đã bắt chặt vào tai chưa.';
-    for (let i = 0; t < t0 + 4 && i < 40; i++) { s += up; J(s); t = await T(350); if (t > 29) break; }   // nhac khoi vau
-    for (let i = 0; t > 29 && i < 30; i++) { s -= up; J(s); t = await T(350); }                       // dang cao qua: ha xuong
-    if (t < t0 + 2) throw 'Không nhấc được đầu khỏi vấu.';
+    const tTren = Math.min(30, t0 + 4);
+    for (let i = 0; t < tTren - 1 && i < 40; i++) { s += up; J(s); t = await T(350); if (t > 30) break; }   // nhac khoi vau
+    for (let i = 0; t > 30 && i < 30; i++) { s -= up; J(s); t = await T(350); }                         // dang cao qua: ha xuong
+    if (t < t0 + 1.5) throw 'Không nhấc được đầu khỏi vấu.';
     st('Bước 3/4: hạ từ từ tìm chỗ chạm vấu…');
     let prevT = t, contact = null; const k = [];
     for (let i = 0; i < 60; i++) { s -= up; J(s); t = await T(450); if (t <= t0 + 0.6) { contact = s; break; } k.push(prevT - t); prevT = t; }
