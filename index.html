@@ -129,7 +129,7 @@ h3{font-size:18px;font-weight:600;margin:26px 0 6px}
   <label class="chk"><input type="checkbox" id="sAutoChg"> Tự ngắt sạc để giữ pin điện thoại bền (cần thân xe)</label>
   <div class="inl"><label for="sChgLo">Sạc lại khi pin còn</label><input id="sChgLo" type="number" min="20" max="70" style="width:5em">%<label for="sChgHi">ngắt khi đầy</label><input id="sChgHi" type="number" min="50" max="100" style="width:5em">%</div>
   <p class="note">Ngủ sâu: không có ai khoảng 3 phút sau khi Bi ngủ thì màn hình đen hẳn. Khi có thân xe, camera tắt luôn và cảm biến chuyển động sẽ đánh thức Bi (ban đêm 23h–5h thì không). Khi chưa có thân xe, camera vẫn dò người rất chậm để đánh thức. Chạm vào màn hình luôn đánh thức được.</p>
-  <p class="note"><b>Phiên bản app: 6.14</b></p>
+  <p class="note"><b>Phiên bản app: 6.18</b></p>
   <p class="note">Khóa API chỉ lưu trong trình duyệt của máy này. Đừng chia sẻ link trang có sẵn khóa cho người ngoài.</p>
  </div>
 </div>
@@ -1292,7 +1292,7 @@ const robot = {
   send(s, force) { if (!this.ok || (self.__hcOn && !force)) return; this.lastSend = now(); const d = new TextEncoder().encode(s + '\n'); this.q = this.q.then(() => this.rx.writeValueWithoutResponse(d)).catch(() => {}); },
   drive(l, r, ms) { if (l || r) this.moveAt = now(); this.send(`D,${Math.round(l)},${Math.round(r)},${Math.round(ms)}`); },
   head(deg, ms) { deg = Math.max(0, Math.min(15, deg));   /* 6.03: dau da ngang san, chi ngua them toi 15 */ this.headAngle = deg; this.holdUntil = ms ? now() + ms : 0; this.send(`H,${Math.round(deg)}`); clearTimeout(this.headBack); if (ms) this.headBack = setTimeout(() => this.head(this.baseHead()), ms); },
-  nod() { const b = this.baseHead(); [b + 10, b, b + 8, b].forEach((a, i) => setTimeout(() => this.head(Math.min(30, a)), i * 650)); },   // 6.06: firmware di cham 40 do/s -> moi nhip 650 ms moi kip toi
+  nod() { const seq = [0, 15, 0, 15, 0]; this.holdUntil = now() + seq.length * 650 + 300; clearTimeout(this.headBack); seq.forEach((a, i) => setTimeout(() => { this.headAngle = a; this.send('H,' + a); }, i * 650)); },   // 6.17: gat = ve vau truoc, roi ngua het muc (firmware kep) 2 lan; khong lenh dau khac chen vao   // 6.06: firmware di cham 40 do/s -> moi nhip 650 ms moi kip toi
   turn(deg) { this.moveAt = now(); this.send('T,' + Math.round(deg)); },
   turnWait(deg) { return new Promise(res => { this.onT = res; this.turn(deg); setTimeout(() => { if (this.onT === res) { this.onT = null; res(); } }, 1500); }); },
   async shake() { if (!this.ok || dance.on || wander.on || this.shaking) return; this.shaking = true; try { for (const d of [9, -18, 9]) await this.turnWait(d); } finally { this.shaking = false; } },
@@ -1323,8 +1323,8 @@ const talkMo = {nextHead: 0, nextSway: 0, sway: 0, gestAt: 0, up: false, headAt:
     const t = now();
     if (!live.ready || !robot.ok || dance.on || wander.on || finder.on || robot.shaking || t < robot.holdUntil || t - this.gestAt < 2500) { if (!live.ready) this.sway = 0; return; }
     const b = robot.baseHead(), spk = player.speaking(), fol = t - (vision.lastHead || 0) < 1500;
-    if (spk && this.luot !== 'than' && !fol && t > this.nextHead && t > this.nextSway) { robot.head(Math.min(15, b + Math.round(12 + player.level() * 2 + rand(0, 1))), 1900); this.headAt = t; this.luot = 'than'; this.nextSway = t + 2900; this.nextHead = t + 2900; }   // 6.07: ngang 12-15 (len ~0,65s, giu ~1,2s) roi ve; dau va than THAY PHIEN, khong bao gio cung luc (chong sut ap)
-    else if (!spk && micOpen() && !fol && t > this.nextHead) { robot.head(Math.min(30, b + 4)); setTimeout(() => { if (!player.speaking()) robot.head(b); }, 350); this.nextHead = t + rand(6000, 12000); }
+    if (spk && this.luot !== 'than' && !fol && t > this.nextHead && t > this.nextSway) { robot.head(b + Math.max(3, Math.round((robot.hcMax || 6) * (0.5 + Math.min(1, player.level()) * 0.2))), 750);   /* 6.16: khi noi chi nhun ~1/3-1/2 muc ngua, giu ngan roi ve vau; gat moi ngua het muc */ this.headAt = t; this.luot = 'than'; this.nextSway = t + 2900; this.nextHead = t + 2900; }   // 6.07: ngang 12-15 (len ~0,65s, giu ~1,2s) roi ve; dau va than THAY PHIEN, khong bao gio cung luc (chong sut ap)
+    else if (!spk && micOpen() && !fol && t > this.nextHead) { robot.head(b + Math.max(3, Math.round((robot.hcMax || 6) * 0.5))); setTimeout(() => { if (!player.speaking()) robot.head(b); }, 650);   /* 6.18: dang nghe gat nhe ~1/2 muc, 0,65 s (cu 0,35 s khong kip toi) */ this.nextHead = t + rand(6000, 12000); }
     else if (!spk && t > this.nextHead && Math.abs(robot.headAngle - b) >= 2 && !fol) { robot.head(b); this.nextHead = t + 800; }
     if (spk && (this.luot === 'than' || fol) && t > this.nextSway && t - (vision.lastTurn || 0) > 2500) { this.swayAt = t; const tg = (this.sway > 0 ? -1 : this.sway < 0 ? 1 : (Math.random() < .5 ? -1 : 1)) * rand(8, 12), d = Math.round(tg - this.sway); this.sway += d; robot.turn(d); this.luot = 'dau'; this.nextHead = t + rand(2200, 3000); this.nextSway = this.nextHead; }   // 6.07: lac +-8..12 quanh giua, xen ke voi dau
     if (!spk && Math.abs(this.sway) >= 3 && t > this.nextSway && t - (vision.lastTurn || 0) > 2500) { robot.turn(-Math.round(this.sway)); this.sway = 0; this.nextSway = t + 3000; }
@@ -1373,7 +1373,7 @@ const tiltS = {buf: [], sg: +(localStorage.getItem('hcSign') || 1)};
 window.addEventListener('devicemotion', e => { const g = e.accelerationIncludingGravity; if (!g || g.z == null || g.x == null) return; tiltS.buf.push([now(), Math.atan2(g.z, Math.hypot(g.x, g.y)) * 180 / Math.PI]); if (tiltS.buf.length > 300) tiltS.buf.shift(); });
 function tiltAvg(ms = 400) { const t0 = now() - ms, v = tiltS.buf.filter(x => x[0] >= t0).map(x => x[1]); return v.length >= 3 ? v.reduce((a, b) => a + b, 0) / v.length : null; }
 function headTilt(ms) { const t = tiltAvg(ms); return t === null ? null : tiltS.sg * t; }   // goc ngua cua dau (do), 0 = dung thang
-function hcInfo(p) { const ok = p[4] === '1'; robot.hcOk = ok; robot.hcG0 = +p[1] / 10; robot.hcDir = +p[2]; if (robot.onU) { const f = robot.onU; robot.onU = null; f(p); } if (self.__hcOn) return; const el = $('#hcStat'); if (el) el.textContent = ok ? `Đầu: đã hiệu chỉnh (servo nghỉ ${(+p[1] / 10).toFixed(1)}°, ngửa thêm tối đa ${(+p[3] / 10).toFixed(1)}°)` : 'Đầu: CHƯA hiệu chỉnh. Bấm "Hiệu chỉnh đầu".'; if (!ok) toast('Đầu Bi chưa hiệu chỉnh: vào Cài đặt, bấm "Hiệu chỉnh đầu"', 5000); }
+function hcInfo(p) { const ok = p[4] === '1'; robot.hcOk = ok; robot.hcG0 = +p[1] / 10; robot.hcDir = +p[2]; robot.hcMax = +p[3] / 10; if (robot.onU) { const f = robot.onU; robot.onU = null; f(p); } if (self.__hcOn) return; const el = $('#hcStat'); if (el) el.textContent = ok ? `Đầu: đã hiệu chỉnh (servo nghỉ ${(+p[1] / 10).toFixed(1)}°, ngửa thêm tối đa ${(+p[3] / 10).toFixed(1)}°)` : 'Đầu: CHƯA hiệu chỉnh. Bấm "Hiệu chỉnh đầu".'; if (!ok) toast('Đầu Bi chưa hiệu chỉnh: vào Cài đặt, bấm "Hiệu chỉnh đầu"', 5000); }
 const hcWait = ms => new Promise(r => setTimeout(r, ms));
 async function hieuChinhDau() {
   if (!robot.ok) { toast('Chưa kết nối thân xe'); return; }
@@ -1419,22 +1419,18 @@ async function hieuChinhDau() {
     if (lift === null) throw 'Nhích servo lên mà đầu không nhấc khỏi vấu. Kiểm tra tay servo.';
     const g0 = lift + up * 1.0, tRest = t0 + 1.8 * slope;
     if (31 - tRest < 3) throw `Góc nghỉ ${t0.toFixed(1)}° cao quá, không còn chỗ gật (tối đa 31°). Hạ vấu thấp xuống.`;
-    let dmax = Math.min(15, (31 - tRest) / slope);
+    // 6.15: tim muc ngua toi da bang cach NHICH TUNG DO va doc goc khi dau DA DUNG YEN (khong lay dinh rung khi chuyen dong)
+    st('Bước 4/4: nhích dần lên tìm mức ngửa 31°…');
+    J(g0); await T(700); let dmax = 0, tMax = t0;
+    for (let d = 1; d <= 15; d++) { J(g0 + up * d); await hcWait(600); const v = tiltS.sg * tiltAvg(400); ghi.push(`+${d}→${v.toFixed(1)}`); if (v >= 30.5) break; dmax = d; tMax = v; }
+    J(g0); await T(700);
+    if (dmax < 2) throw `Chỉ ngửa thêm được ${dmax}° là chạm 31°. Hạ vấu thấp xuống rồi hiệu chỉnh lại.`;
     const luuU = () => new Promise(res => { robot.onU = res; robot.send(`U,${Math.round(g0 * 10)},${up},${Math.round(dmax * 10)}`, true); setTimeout(() => { if (robot.onU === res) { robot.onU = null; res(null); } }, 2500); });
-    let ack = await luuU();
-    if (!ack || ack[4] !== '1') throw `ESP32 không nhận hiệu chỉnh (trả lời: ${ack ? ack.join(',') : 'không có'}). Firmware có đúng bản mới không?`;
-    await hcWait(1500);
-    st(`Bước 4/4: thử ngửa tối đa (ngửa thêm ${dmax.toFixed(1)}° so với chỗ nghỉ)…`);
-    let tMax = 0;
-    const thuNgua = async () => { robot.send('H,15', true); let m = -99; const t1 = now() + 1800; while (now() < t1) { await hcWait(100); const v = headTilt(150); if (v !== null && v > m) m = v; } robot.send('H,0', true); await hcWait(1500); return m; };
-    for (let lan = 0; lan < 3; lan++) {
-      tMax = await thuNgua();
-      if (tMax <= 31.5) break;
-      dmax = Math.max(2, dmax - (tMax - 31) / slope - 0.5); ack = await luuU();
-    }
-    if (tMax < t0 + 2) throw `Lúc thử ngửa đầu không nhấc lên (đo được ${tMax.toFixed(1)}°, nghỉ ${t0.toFixed(1)}°). Đã lưu hiệu chỉnh nhưng cần kiểm tra tay servo.`;
+    const ack = await luuU();
+    if (!ack || ack[4] !== '1') throw `ESP32 không nhận hiệu chỉnh (trả lời: ${ack ? ack.join(',') : 'không có'}).`;
+    if (tMax < t0 + 2) throw `Ngửa thêm ${dmax}° mà đầu chỉ lên ${tMax.toFixed(1)}° (nghỉ ${t0.toFixed(1)}°). Kiểm tra độ rơ tay servo.`;
     localStorage.setItem('hcSign', tiltS.sg);
-    st(`Xong. Nghỉ trên vấu ${t0.toFixed(1)}°, ngửa tối đa đo được ${tMax.toFixed(1)}° (servo nghỉ ${g0.toFixed(1)}°, chiều ${up}).`);
+    st(`Xong. Nghỉ trên vấu ${t0.toFixed(1)}°, ngửa tối đa ${tMax.toFixed(1)}° (ngửa thêm ${dmax}°, servo nghỉ ${g0.toFixed(1)}°, chiều ${up}).`);
     toast('Hiệu chỉnh đầu xong', 3000);
   } catch (e) {
     robot.send('J,-1', true);   // tha servo, dau roi ve vau; 20 s sau ESP32 tu thoat che do hieu chinh
