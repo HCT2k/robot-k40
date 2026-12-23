@@ -129,7 +129,7 @@ h3{font-size:18px;font-weight:600;margin:26px 0 6px}
   <label class="chk"><input type="checkbox" id="sAutoChg"> Tự ngắt sạc để giữ pin điện thoại bền (cần thân xe)</label>
   <div class="inl"><label for="sChgLo">Sạc lại khi pin còn</label><input id="sChgLo" type="number" min="20" max="70" style="width:5em">%<label for="sChgHi">ngắt khi đầy</label><input id="sChgHi" type="number" min="50" max="100" style="width:5em">%</div>
   <p class="note">Ngủ sâu: không có ai khoảng 3 phút sau khi Bi ngủ thì màn hình đen hẳn. Khi có thân xe, camera tắt luôn và cảm biến chuyển động sẽ đánh thức Bi (ban đêm 23h–5h thì không). Khi chưa có thân xe, camera vẫn dò người rất chậm để đánh thức. Chạm vào màn hình luôn đánh thức được.</p>
-  <p class="note"><b>Phiên bản app: 6.10</b></p>
+  <p class="note"><b>Phiên bản app: 6.11</b></p>
   <p class="note">Khóa API chỉ lưu trong trình duyệt của máy này. Đừng chia sẻ link trang có sẵn khóa cho người ngoài.</p>
  </div>
 </div>
@@ -1373,7 +1373,7 @@ const tiltS = {buf: [], sg: +(localStorage.getItem('hcSign') || 1)};
 window.addEventListener('devicemotion', e => { const g = e.accelerationIncludingGravity; if (!g || g.z == null || g.x == null) return; tiltS.buf.push([now(), Math.atan2(g.z, Math.hypot(g.x, g.y)) * 180 / Math.PI]); if (tiltS.buf.length > 300) tiltS.buf.shift(); });
 function tiltAvg(ms = 400) { const t0 = now() - ms, v = tiltS.buf.filter(x => x[0] >= t0).map(x => x[1]); return v.length >= 3 ? v.reduce((a, b) => a + b, 0) / v.length : null; }
 function headTilt(ms) { const t = tiltAvg(ms); return t === null ? null : tiltS.sg * t; }   // goc ngua cua dau (do), 0 = dung thang
-function hcInfo(p) { const ok = p[4] === '1'; robot.hcOk = ok; if (self.__hcOn) return; const el = $('#hcStat'); if (el) el.textContent = ok ? `Đầu: đã hiệu chỉnh (servo nghỉ ${(+p[1] / 10).toFixed(1)}°, ngửa thêm tối đa ${(+p[3] / 10).toFixed(1)}°)` : 'Đầu: CHƯA hiệu chỉnh. Bấm "Hiệu chỉnh đầu".'; if (!ok) toast('Đầu Bi chưa hiệu chỉnh: vào Cài đặt, bấm "Hiệu chỉnh đầu"', 5000); }
+function hcInfo(p) { const ok = p[4] === '1'; robot.hcOk = ok; if (robot.onU) { const f = robot.onU; robot.onU = null; f(p); } if (self.__hcOn) return; const el = $('#hcStat'); if (el) el.textContent = ok ? `Đầu: đã hiệu chỉnh (servo nghỉ ${(+p[1] / 10).toFixed(1)}°, ngửa thêm tối đa ${(+p[3] / 10).toFixed(1)}°)` : 'Đầu: CHƯA hiệu chỉnh. Bấm "Hiệu chỉnh đầu".'; if (!ok) toast('Đầu Bi chưa hiệu chỉnh: vào Cài đặt, bấm "Hiệu chỉnh đầu"', 5000); }
 const hcWait = ms => new Promise(r => setTimeout(r, ms));
 async function hieuChinhDau() {
   if (!robot.ok) { toast('Chưa kết nối thân xe'); return; }
@@ -1384,7 +1384,7 @@ async function hieuChinhDau() {
   const T = async (ms = 700) => { await hcWait(ms); return tiltS.sg * tiltAvg(350); };
   const btn = $('#hcBtn'); btn.disabled = true;
   try {
-    if (wander.on) robot.send('X,0'); robot.send('N,0'); robot.send('V,0'); robot.send('D,0,0,0'); await hcWait(800);
+    if (wander.on) robot.send('X,0'); robot.send('C,0'); robot.send('N,0');   // 6.11: tat sac dt khi hieu chinh (do sut ap chinh xac hon) robot.send('V,0'); robot.send('D,0,0,0'); await hcWait(800);
     self.__hcOn = true;
     st('Bước 1/4: thả servo, đo góc nghỉ trên vấu…');
     J(-0.1); await hcWait(2000);
@@ -1407,17 +1407,27 @@ async function hieuChinhDau() {
     for (let i = 0; i < 60; i++) { s -= up; J(s); t = await T(450); if (t <= t0 + 0.6) { contact = s; break; } k.push(prevT - t); prevT = t; }
     if (contact === null) throw 'Không tìm thấy chỗ chạm vấu.';
     k.sort((a, b) => a - b); const slope = Math.min(1.5, Math.max(0.5, k.length ? k[k.length >> 1] : 1));
-    const g0 = contact + up * 1.5, tRest = t0 + 1.5 * slope;
+    // 6.11: tim lai tu DUOI len: de servo hoi de vao vau 3 do, nhich len 0,5 do moi lan toi khi dau vua nhac khoi vau (chinh xac hon, khong bi do ro banh rang)
+    st('Bước 3/4: nhích lên tìm chỗ đầu vừa nhấc khỏi vấu…');
+    s = contact - up * 3; J(s); t = await T(600); let lift = null;
+    for (let i = 0; i < 30; i++) { s += up * 0.5; J(s); t = await T(400); if (t > t0 + 0.8) { lift = s; break; } }
+    if (lift === null) throw 'Nhích servo lên mà đầu không nhấc khỏi vấu. Kiểm tra tay servo.';
+    const g0 = lift + up * 1.0, tRest = t0 + 1.8 * slope;
     if (31 - tRest < 3) throw `Góc nghỉ ${t0.toFixed(1)}° cao quá, không còn chỗ gật (tối đa 31°). Hạ vấu thấp xuống.`;
     let dmax = Math.min(15, (31 - tRest) / slope);
-    robot.send(`U,${Math.round(g0 * 10)},${up},${Math.round(dmax * 10)}`, true); self.__hcOn = false; await hcWait(1500);
-    st('Bước 4/4: thử ngửa tối đa…');
+    const luuU = () => new Promise(res => { robot.onU = res; robot.send(`U,${Math.round(g0 * 10)},${up},${Math.round(dmax * 10)}`, true); setTimeout(() => { if (robot.onU === res) { robot.onU = null; res(null); } }, 2500); });
+    let ack = await luuU();
+    if (!ack || ack[4] !== '1') throw `ESP32 không nhận hiệu chỉnh (trả lời: ${ack ? ack.join(',') : 'không có'}). Firmware có đúng bản mới không?`;
+    await hcWait(1500);
+    st(`Bước 4/4: thử ngửa tối đa (ngửa thêm ${dmax.toFixed(1)}° so với chỗ nghỉ)…`);
     let tMax = 0;
+    const thuNgua = async () => { robot.send('H,15', true); let m = -99; const t1 = now() + 1800; while (now() < t1) { await hcWait(100); const v = headTilt(150); if (v !== null && v > m) m = v; } robot.send('H,0', true); await hcWait(1500); return m; };
     for (let lan = 0; lan < 3; lan++) {
-      robot.send('H,15', true); await hcWait(1600); tMax = headTilt(400); robot.send('H,0', true); await hcWait(1500);
+      tMax = await thuNgua();
       if (tMax <= 31.5) break;
-      dmax = Math.max(2, dmax - (tMax - 31) / slope - 0.5); robot.send(`U,${Math.round(g0 * 10)},${up},${Math.round(dmax * 10)}`, true); await hcWait(800);
+      dmax = Math.max(2, dmax - (tMax - 31) / slope - 0.5); ack = await luuU();
     }
+    if (tMax < t0 + 2) throw `Lúc thử ngửa đầu không nhấc lên (đo được ${tMax.toFixed(1)}°, nghỉ ${t0.toFixed(1)}°). Đã lưu hiệu chỉnh nhưng cần kiểm tra tay servo.`;
     localStorage.setItem('hcSign', tiltS.sg);
     st(`Xong. Nghỉ trên vấu ${t0.toFixed(1)}°, ngửa tối đa đo được ${tMax.toFixed(1)}° (servo nghỉ ${g0.toFixed(1)}°, chiều ${up}).`);
     toast('Hiệu chỉnh đầu xong', 3000);
