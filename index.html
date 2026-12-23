@@ -129,7 +129,7 @@ h3{font-size:18px;font-weight:600;margin:26px 0 6px}
   <label class="chk"><input type="checkbox" id="sAutoChg"> Tự ngắt sạc để giữ pin điện thoại bền (cần thân xe)</label>
   <div class="inl"><label for="sChgLo">Sạc lại khi pin còn</label><input id="sChgLo" type="number" min="20" max="70" style="width:5em">%<label for="sChgHi">ngắt khi đầy</label><input id="sChgHi" type="number" min="50" max="100" style="width:5em">%</div>
   <p class="note">Ngủ sâu: không có ai khoảng 3 phút sau khi Bi ngủ thì màn hình đen hẳn. Khi có thân xe, camera tắt luôn và cảm biến chuyển động sẽ đánh thức Bi (ban đêm 23h–5h thì không). Khi chưa có thân xe, camera vẫn dò người rất chậm để đánh thức. Chạm vào màn hình luôn đánh thức được.</p>
-  <p class="note"><b>Phiên bản app: 6.11</b></p>
+  <p class="note"><b>Phiên bản app: 6.12</b></p>
   <p class="note">Khóa API chỉ lưu trong trình duyệt của máy này. Đừng chia sẻ link trang có sẵn khóa cho người ngoài.</p>
  </div>
 </div>
@@ -1373,25 +1373,26 @@ const tiltS = {buf: [], sg: +(localStorage.getItem('hcSign') || 1)};
 window.addEventListener('devicemotion', e => { const g = e.accelerationIncludingGravity; if (!g || g.z == null || g.x == null) return; tiltS.buf.push([now(), Math.atan2(g.z, Math.hypot(g.x, g.y)) * 180 / Math.PI]); if (tiltS.buf.length > 300) tiltS.buf.shift(); });
 function tiltAvg(ms = 400) { const t0 = now() - ms, v = tiltS.buf.filter(x => x[0] >= t0).map(x => x[1]); return v.length >= 3 ? v.reduce((a, b) => a + b, 0) / v.length : null; }
 function headTilt(ms) { const t = tiltAvg(ms); return t === null ? null : tiltS.sg * t; }   // goc ngua cua dau (do), 0 = dung thang
-function hcInfo(p) { const ok = p[4] === '1'; robot.hcOk = ok; if (robot.onU) { const f = robot.onU; robot.onU = null; f(p); } if (self.__hcOn) return; const el = $('#hcStat'); if (el) el.textContent = ok ? `Đầu: đã hiệu chỉnh (servo nghỉ ${(+p[1] / 10).toFixed(1)}°, ngửa thêm tối đa ${(+p[3] / 10).toFixed(1)}°)` : 'Đầu: CHƯA hiệu chỉnh. Bấm "Hiệu chỉnh đầu".'; if (!ok) toast('Đầu Bi chưa hiệu chỉnh: vào Cài đặt, bấm "Hiệu chỉnh đầu"', 5000); }
+function hcInfo(p) { const ok = p[4] === '1'; robot.hcOk = ok; robot.hcG0 = +p[1] / 10; robot.hcDir = +p[2]; if (robot.onU) { const f = robot.onU; robot.onU = null; f(p); } if (self.__hcOn) return; const el = $('#hcStat'); if (el) el.textContent = ok ? `Đầu: đã hiệu chỉnh (servo nghỉ ${(+p[1] / 10).toFixed(1)}°, ngửa thêm tối đa ${(+p[3] / 10).toFixed(1)}°)` : 'Đầu: CHƯA hiệu chỉnh. Bấm "Hiệu chỉnh đầu".'; if (!ok) toast('Đầu Bi chưa hiệu chỉnh: vào Cài đặt, bấm "Hiệu chỉnh đầu"', 5000); }
 const hcWait = ms => new Promise(r => setTimeout(r, ms));
 async function hieuChinhDau() {
   if (!robot.ok) { toast('Chưa kết nối thân xe'); return; }
   if (self.__hcOn) return;
   const st = m => { $('#hcStat').textContent = m; };
   if (tiltAvg(1500) === null) { st('Không đọc được cảm biến nghiêng của điện thoại.'); return; }
-  const J = a => robot.send('J,' + Math.round(a * 10), true);
-  const T = async (ms = 700) => { await hcWait(ms); return tiltS.sg * tiltAvg(350); };
+  let lastS = -1; const ghi = [];
+  const J = a => { lastS = a; robot.send('J,' + Math.round(a * 10), true); };
+  const T = async (ms = 700) => { await hcWait(ms); const v = tiltAvg(350); const t = v === null ? NaN : tiltS.sg * v; ghi.push(`${lastS < 0 ? 'thả' : lastS.toFixed(1)}→${t.toFixed(1)}`); return t; };
   const btn = $('#hcBtn'); btn.disabled = true;
   try {
     if (wander.on) robot.send('X,0'); robot.send('C,0'); robot.send('N,0');   // 6.11: tat sac dt khi hieu chinh (do sut ap chinh xac hon) robot.send('V,0'); robot.send('D,0,0,0'); await hcWait(800);
     self.__hcOn = true;
     st('Bước 1/4: thả servo, đo góc nghỉ trên vấu…');
     J(-0.1); await hcWait(2000);
-    const raw0 = tiltAvg(700); tiltS.sg = raw0 < 0 ? -1 : 1; const t0 = Math.abs(raw0);
+    const raw0 = tiltAvg(700); ghi.push('thả→' + (raw0 === null ? 'null' : raw0.toFixed(1))); tiltS.sg = raw0 < 0 ? -1 : 1; const t0 = Math.abs(raw0);
     if (t0 < 5 || t0 > 29) throw `Góc nghỉ đo được ${t0.toFixed(1)}°, không hợp lý (cần 5–29°). Kiểm tra đầu có tì lên vấu và Bi đứng trên sàn phẳng.`;
     st(`Góc nghỉ trên vấu: ${t0.toFixed(1)}°. Bước 2/4: tìm chiều quay servo…`);
-    let s = 90; J(s); let t = await T(1300), up = 0;
+    let s = robot.hcOk && robot.hcG0 > 20 ? robot.hcG0 : 90; J(s); let t = await T(1300), up = 0;   // 6.12: da hieu chinh thi bat dau tu diem nghi cu (khong giat len 90)
     for (const d of [3, -3, 6, -6, 10, -10, 15, -15, 20, -20, 25, -25]) {
       J(s + d); const tt = await T(800);
       if (tt > t + 1.5) { up = Math.sign(d); s += d; t = tt; break; }
@@ -1433,7 +1434,7 @@ async function hieuChinhDau() {
     toast('Hiệu chỉnh đầu xong', 3000);
   } catch (e) {
     robot.send('J,-1', true);   // tha servo, dau roi ve vau; 20 s sau ESP32 tu thoat che do hieu chinh
-    st('Lỗi: ' + (e && e.message ? e.message : e)); toast('Hiệu chỉnh đầu chưa xong', 4000);
+    st('Lỗi (6.12): ' + (e && e.message ? e.message : e) + '\nGhi (servo→góc đầu): ' + ghi.slice(-40).join('  ')); toast('Hiệu chỉnh đầu chưa xong', 4000);
   } finally { self.__hcOn = false; btn.disabled = false; }
 }
 $('#hcBtn').addEventListener('click', hieuChinhDau);
